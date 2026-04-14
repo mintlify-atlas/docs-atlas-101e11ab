@@ -1,0 +1,397 @@
+---
+title: "Window matching criteria for sway commands"
+description: "Match windows by app ID, title, class, marks, and more. Use criteria with for_window, assign, and per-window commands to target specific windows."
+---
+
+Criteria let you target specific windows when using commands like `for_window`, `assign`, and any command that normally acts on the focused window. A criteria string matches one or more windows based on their properties.
+
+## Criteria syntax
+
+A criteria string is a space-separated list of `attribute="value"` pairs enclosed in square brackets:
+
+```bash
+[app_id="some-application" title="[Rr]egex.*"]
+```
+
+All attributes in a criteria string must match for the criteria to apply to a window. Use `swaymsg -t get_tree` to inspect property values for your running applications.
+
+## Command chaining and criteria retention
+
+Criteria behavior depends on how commands are chained:
+
+- **Comma `,`** — criteria is **retained** across commands in the same chain.
+- **Semicolon `;`** — criteria is **reset** and may be set again for subsequent commands.
+
+```bash
+# Criteria "IRC" is applied to both focus and mark commands
+[con_mark="IRC"] focus, mark --add primary
+
+# Criteria is reset between the two statements
+[con_mark="IRC"] focus; [app_id="foot"] focus
+```
+
+## Attributes
+
+<AccordionGroup>
+  <Accordion title="all">
+```
+    [all]
+    ```
+
+    Matches every window unconditionally. Useful for applying a command to all open windows at once.
+
+    ```bash
+    [all] opacity 1
+    ```
+  </Accordion>
+
+  <Accordion title="app_id">
+    ```text
+    [app_id="<value>"]
+    ```
+
+    Matches against the Wayland app ID. Supports PCRE2 regular expressions.
+
+    Use `__focused__` to match windows with the same app ID as the currently focused window.
+
+    <Note>
+      `app_id` is specific to Wayland applications. X11/XWayland applications do
+      not have an app ID — use `class` or `instance` instead.
+    </Note>
+
+    ```bash
+    for_window [app_id="foot"] floating enable
+    for_window [app_id="^org\.kde\..*"] title_format "%title — KDE"
+    ```
+  </Accordion>
+
+  <Accordion title="class">
+    ```text
+    [class="<value>"]
+    ```
+
+    Matches against the X11 window class (`WM_CLASS`). Supports PCRE2 regular expressions.
+
+    Use `__focused__` to match windows with the same class as the currently focused window.
+
+    <Note>
+      `class` is specific to X11 applications and requires XWayland.
+    </Note>
+
+    ```bash
+    assign [class="Spotify"] → workspace 9
+    for_window [class="^Gimp.*"] floating enable
+    ```
+  </Accordion>
+
+  <Accordion title="con_id">
+    ```text
+    [con_id="<value>"]
+    ```
+
+    Matches against the internal sway container ID. Find container IDs via IPC (`swaymsg -t get_tree`). Must be a numeric value or `__focused__`.
+
+    Use `__focused__` to match the currently focused container by its ID.
+
+    ```bash
+    [con_id="__focused__"] opacity 0.9
+    ```
+  </Accordion>
+
+  <Accordion title="con_mark">
+    ```text
+    [con_mark="<value>"]
+    ```
+
+    Matches against window marks. Supports PCRE2 regular expressions.
+
+    ```bash
+    # Focus the window marked "IRC"
+    [con_mark="IRC"] focus
+
+    # Remove the mark from any window matching the pattern
+    [con_mark="^temp.*"] unmark
+    ```
+  </Accordion>
+
+  <Accordion title="floating">
+    ```
+    [floating]
+    ```
+
+    Matches all floating windows. Takes no value.
+
+    ```bash
+    [floating] opacity 0.85
+    ```
+  </Accordion>
+
+  <Accordion title="id">
+    ```text
+    [id="<value>"]
+    ```
+
+    Matches against the X11 window ID. Must be numeric.
+
+    <Note>
+      `id` is specific to X11 applications and requires XWayland.
+    </Note>
+
+    ```bash
+    [id="12345"] focus
+    ```
+  </Accordion>
+
+  <Accordion title="instance">
+    ```text
+    [instance="<value>"]
+    ```
+
+    Matches against the X11 window instance (second part of `WM_CLASS`). Supports PCRE2 regular expressions.
+
+    Use `__focused__` to match the instance of the currently focused window.
+
+    <Note>
+      `instance` is specific to X11 applications and requires XWayland.
+    </Note>
+
+    ```bash
+    for_window [instance="sun-awt-X11-XFramePeer"] floating enable
+    ```
+  </Accordion>
+
+  <Accordion title="pid">
+    ```text
+    [pid="<value>"]
+    ```
+
+    Matches against the window's process ID. Must be numeric. Useful for targeting windows launched by a specific process.
+
+    ```bash
+    [pid="1234"] kill
+    ```
+  </Accordion>
+
+  <Accordion title="shell">
+    ```text
+    [shell="<value>"]
+    ```
+
+    Matches against the window's display protocol. Common values: `xdg_shell`, `xwayland`. Supports PCRE2 regular expressions.
+
+    Use `__focused__` to match the shell of the currently focused window.
+
+    ```bash
+    for_window [shell="xwayland"] title_format "[XWayland] %title"
+    ```
+  </Accordion>
+
+  <Accordion title="tag">
+    ```text
+    [tag="<value>"]
+    ```
+
+    Matches against the window's tag.
+
+    <Note>
+      `tag` is specific to Wayland applications.
+    </Note>
+  </Accordion>
+
+  <Accordion title="tiling">
+    ```
+    [tiling]
+    ```
+
+    Matches all tiling windows. Takes no value.
+
+    ```bash
+    [tiling] opacity 1
+    ```
+  </Accordion>
+
+  <Accordion title="title">
+    ```text
+    [title="<value>"]
+    ```
+
+    Matches against the window title. Supports PCRE2 regular expressions.
+
+    Use `__focused__` to match windows with the same title as the currently focused window.
+
+    ```bash
+    # Kill all Emacs windows
+    [title="Emacs"] kill
+
+    # Move windows ending with "sway" or "Sway" to workspace 1
+    [title="[Ss]way$"] move workspace 1
+    ```
+  </Accordion>
+
+  <Accordion title="urgent">
+    ```text
+    [urgent="<value>"]
+    ```
+
+    Matches against the urgency state. Valid values: `first`, `last`, `latest`, `newest`, `oldest`, `recent`.
+
+    ```bash
+    [urgent="latest"] focus
+    ```
+  </Accordion>
+
+  <Accordion title="window_role">
+    ```text
+    [window_role="<value>"]
+    ```
+
+    Matches against the X11 window role (`WM_WINDOW_ROLE`). Supports PCRE2 regular expressions.
+
+    Use `__focused__` to match the role of the currently focused window.
+
+    <Note>
+      `window_role` is specific to X11 applications and requires XWayland.
+    </Note>
+
+    ```bash
+    for_window [window_role="pop-up"] floating enable
+    ```
+  </Accordion>
+
+  <Accordion title="window_type">
+    ```text
+    [window_type="<value>"]
+    ```
+
+    Matches against the X11 window type (`_NET_WM_WINDOW_TYPE`). Valid values: `normal`, `dialog`, `utility`, `toolbar`, `splash`, `menu`, `dropdown_menu`, `popup_menu`, `tooltip`, `notification`.
+
+    <Note>
+      `window_type` is specific to X11 applications and requires XWayland.
+    </Note>
+
+    ```bash
+    for_window [window_type="dialog"] floating enable
+    for_window [window_type="utility"] floating enable
+    ```
+  </Accordion>
+
+  <Accordion title="workspace">
+    ```text
+    [workspace="<value>"]
+    ```
+
+    Matches against the name of the workspace the window is on. Supports PCRE2 regular expressions.
+
+    Use `__focused__` to match all windows on the currently focused workspace.
+
+    ```bash
+    [workspace="__focused__"] opacity 1
+    ```
+  </Accordion>
+
+  <Accordion title="sandbox_engine">
+    ```text
+    [sandbox_engine="<value>"]
+    ```
+
+    Matches against the associated sandbox engine. Supports PCRE2 regular expressions.
+
+    Use `__focused__` to match windows with the same sandbox engine as the currently focused window.
+  </Accordion>
+
+  <Accordion title="sandbox_app_id">
+    ```text
+    [sandbox_app_id="<value>"]
+    ```
+
+    Matches against the app ID provided by the associated sandbox engine. Supports PCRE2 regular expressions.
+
+    Use `__focused__` to match the sandbox app ID of the currently focused window.
+  </Accordion>
+
+  <Accordion title="sandbox_instance_id">
+    ```text
+    [sandbox_instance_id="<value>"]
+    ```
+
+    Matches against the instance ID provided by the associated sandbox engine. Supports PCRE2 regular expressions.
+
+    Use `__focused__` to match the sandbox instance ID of the currently focused window.
+  </Accordion>
+</AccordionGroup>
+
+## Regex support
+
+Attributes that accept regular expressions use PCRE2 (Perl-Compatible Regular Expressions). For details see `pcre2pattern(3)` and `pcre2syntax(3)`.
+
+```bash
+# Match any Firefox window
+for_window [app_id="firefox"] opacity 0.95
+
+# Match windows with a title ending in ".txt"
+for_window [title="\.txt$"] floating enable
+
+# Case-insensitive match using inline flag
+for_window [title="(?i)^terminal"] border pixel 1
+```
+
+## The `__focused__` special value
+
+Several attributes support `__focused__` as a special value that compares against the same attribute of the currently focused window. This is evaluated at the time the command runs, not when the criteria is defined.
+
+```bash
+# Move all windows with the same app_id as the focused window to workspace 5
+[app_id="__focused__"] move to workspace 5
+```
+
+## Practical examples
+
+<CodeGroup>
+
+```bash Focus by mark
+# Assign a mark
+bindsym $mod+m mark --replace main
+
+# Jump to marked window
+bindsym $mod+grave [con_mark="main"] focus
+```
+
+```bash Kill by title pattern
+# Close all windows whose title contains "Emacs"
+[title="Emacs"] kill
+
+# Close the download dialog by role
+[window_role="download"] kill
+```
+
+```bash Assign by app_id
+# Send browser to workspace 2
+assign [app_id="firefox"] → workspace 2
+
+# Send terminals to workspace 1
+assign [app_id="foot"] → workspace 1
+```
+
+```bash Apply rules on window creation
+# Float volume control
+for_window [app_id="pavucontrol"] floating enable, resize set 600 400
+
+# Inhibit idle for media players
+for_window [app_id="mpv"] inhibit_idle fullscreen
+for_window [app_id="vlc"] inhibit_idle fullscreen
+```
+
+</CodeGroup>
+
+## Wayland-only vs X11/XWayland-only attributes
+
+| Attribute | Wayland | XWayland |
+|-----------|---------|----------|
+| `app_id` | Yes | No |
+| `tag` | Yes | No |
+| `class` | No | Yes (requires XWayland) |
+| `instance` | No | Yes (requires XWayland) |
+| `id` | No | Yes (requires XWayland) |
+| `window_role` | No | Yes (requires XWayland) |
+| `window_type` | No | Yes (requires XWayland) |
+| `con_id`, `con_mark`, `floating`, `tiling`, `pid`, `shell`, `title`, `urgent`, `workspace`, `sandbox_*`, `all` | Both | Both |

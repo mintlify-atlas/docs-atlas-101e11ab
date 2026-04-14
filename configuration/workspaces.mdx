@@ -1,0 +1,377 @@
+---
+title: "Workspaces, layouts, and window management in sway"
+description: "Switch and move between workspaces, control focus and layouts, use the scratchpad, and auto-assign windows to workspaces with assign and for_window."
+---
+
+Sway organizes windows into workspaces — virtual desktops that you can switch between, move windows across, and assign to specific outputs. Within each workspace, windows are arranged in tiling, stacking, tabbed, or floating layouts. This page covers workspace navigation, window focus and movement, layout commands, the scratchpad, and automatic window placement rules.
+
+## Switching workspaces
+
+Use `workspace` to switch to a named or numbered workspace:
+
+```bash
+workspace [--no-auto-back-and-forth] [number] <[num:]name>
+```
+
+The default config binds `$mod+1` through `$mod+0` to workspaces 1–10:
+
+```bash
+bindsym $mod+1 workspace number 1
+bindsym $mod+2 workspace number 2
+bindsym $mod+3 workspace number 3
+bindsym $mod+4 workspace number 4
+bindsym $mod+5 workspace number 5
+bindsym $mod+6 workspace number 6
+bindsym $mod+7 workspace number 7
+bindsym $mod+8 workspace number 8
+bindsym $mod+9 workspace number 9
+bindsym $mod+0 workspace number 10
+```
+
+You can also navigate relative to the current position:
+
+```bash
+workspace prev              # Previous workspace on this output (or previous output)
+workspace next              # Next workspace on this output (or next output)
+workspace prev_on_output    # Previous workspace on this output, wrapping around
+workspace next_on_output    # Next workspace on this output, wrapping around
+workspace back_and_forth    # Toggle between the two most recently focused workspaces
+```
+
+### Auto back-and-forth
+
+Enable `workspace_auto_back_and_forth` to make a second press of the same workspace key return you to the previous workspace:
+
+```bash
+workspace_auto_back_and_forth yes
+```
+
+With this enabled, pressing `$mod+2` while already on workspace 2 returns you to whichever workspace you were on before.
+
+### Named workspaces
+
+Workspaces can have arbitrary names, not just numbers:
+
+```bash
+bindsym $mod+w workspace web
+bindsym $mod+m workspace mail
+```
+
+A `num:name` prefix controls ordering while keeping a descriptive name:
+
+```bash
+workspace number 1:web
+workspace number 2:terminals
+```
+
+### Pinning workspaces to outputs
+
+Specify which output a workspace should appear on:
+
+```bash
+workspace web output HDMI-A-1
+workspace 1  output eDP-1 DP-1   # First available output wins
+```
+
+## Moving containers to workspaces
+
+Move the focused window to a different workspace with `move container to workspace`:
+
+```bash
+move [container|window] [to] workspace [number] <name>
+move [container|window] [to] workspace prev|next|current
+move [container|window] [to] workspace prev_on_output|next_on_output
+move [container|window] [to] workspace back_and_forth
+```
+
+The default config uses `$mod+Shift+1` through `$mod+Shift+0`:
+
+```bash
+bindsym $mod+Shift+1 move container to workspace number 1
+bindsym $mod+Shift+2 move container to workspace number 2
+bindsym $mod+Shift+3 move container to workspace number 3
+bindsym $mod+Shift+4 move container to workspace number 4
+bindsym $mod+Shift+5 move container to workspace number 5
+bindsym $mod+Shift+6 move container to workspace number 6
+bindsym $mod+Shift+7 move container to workspace number 7
+bindsym $mod+Shift+8 move container to workspace number 8
+bindsym $mod+Shift+9 move container to workspace number 9
+bindsym $mod+Shift+0 move container to workspace number 10
+```
+
+## Focus commands
+
+Move keyboard focus between containers:
+
+```bash
+focus up|down|left|right          # Move focus in a direction
+focus parent                       # Focus the parent container
+focus child                        # Focus the last-focused child
+focus mode_toggle                  # Toggle focus between tiling and floating
+focus tiling                       # Focus the last focused tiling container
+focus floating                     # Focus the last focused floating container
+focus prev|next [sibling]          # Focus previous or next container in the layout
+focus output up|down|left|right    # Move focus to the next output in a direction
+focus output <name>                # Move focus to a named output
+```
+
+The default config provides vim-style and arrow key focus movement:
+
+```bash
+bindsym $mod+h focus left
+bindsym $mod+j focus down
+bindsym $mod+k focus up
+bindsym $mod+l focus right
+
+bindsym $mod+Left  focus left
+bindsym $mod+Down  focus down
+bindsym $mod+Up    focus up
+bindsym $mod+Right focus right
+
+# Focus parent container
+bindsym $mod+a focus parent
+
+# Toggle focus between floating and tiling area
+bindsym $mod+space focus mode_toggle
+```
+
+### Focus on mouse hover
+
+```bash
+focus_follows_mouse yes     # Focus window under cursor
+focus_follows_mouse always  # Focus under cursor even after workspace switch
+focus_follows_mouse no      # Require explicit focus (default)
+```
+
+## Move commands
+
+Move windows within a workspace or to other outputs:
+
+```bash
+move left|right|up|down [<px> px]          # Move in direction (floating windows: by px pixels)
+move [absolute] position <x> [px] <y> [px] # Move to coordinates
+move [absolute] position center            # Center on workspace or all outputs
+move position cursor                       # Center under the cursor
+move [to] output <name>                    # Move to a named output
+move [to] output up|down|left|right        # Move to next output in direction
+move workspace [to] output <name>          # Move the whole workspace to an output
+```
+
+```bash
+# Move the focused window directionally
+bindsym $mod+Shift+h move left
+bindsym $mod+Shift+j move down
+bindsym $mod+Shift+k move up
+bindsym $mod+Shift+l move right
+```
+
+## Layout commands
+
+Sway supports tiling, stacking, and tabbed layouts within each container.
+
+### Splitting
+
+Split the current container to accommodate the next window:
+
+```bash
+splith         # Split horizontally (new windows appear to the right)
+splitv         # Split vertically (new windows appear below)
+split toggle   # Toggle between horizontal and vertical
+split none     # Undo the split if the container is the only child
+```
+
+```bash
+bindsym $mod+b splith
+bindsym $mod+v splitv
+```
+
+### Layout modes
+
+```bash
+layout stacking       # Only focused window visible; others listed at top
+layout tabbed         # Like stacking but tabs run along the top
+layout splith         # Tiled side-by-side
+layout splitv         # Tiled top-to-bottom
+layout default        # Restore default split layout
+layout toggle [split|all]   # Cycle through layouts
+```
+
+```bash
+bindsym $mod+s layout stacking
+bindsym $mod+w layout tabbed
+bindsym $mod+e layout toggle split
+```
+
+### Fullscreen
+
+```bash
+fullscreen [enable|disable|toggle] [global]
+```
+
+`global` makes the window fullscreen across all outputs. Without an argument, `fullscreen` toggles.
+
+```bash
+bindsym $mod+f fullscreen
+```
+
+### Floating windows
+
+```bash
+floating enable|disable|toggle   # Make a window float, tile, or toggle
+floating_modifier $mod normal     # Drag with $mod+left-click, resize with right-click
+```
+
+```bash
+bindsym $mod+Shift+space floating toggle
+```
+
+## Scratchpad
+
+The scratchpad is a hidden workspace where you can stash windows and retrieve them on demand. It acts as a per-session "bag of holding" for terminals, reference windows, or anything else you want to access quickly without dedicating a workspace to it.
+
+<Steps>
+  <Step title="Send a window to the scratchpad">
+    Focus the window you want to stash, then run:
+
+    ```bash
+    move scratchpad
+    ```
+
+    Default binding:
+
+    ```bash
+    bindsym $mod+Shift+minus move scratchpad
+    ```
+  </Step>
+  <Step title="Show or cycle through scratchpad windows">
+    ```bash
+    scratchpad show
+    ```
+
+    If multiple windows are in the scratchpad, each call cycles to the next one. Calling it on an already-visible scratchpad window hides it again.
+
+    Default binding:
+
+    ```bash
+    bindsym $mod+minus scratchpad show
+    ```
+  </Step>
+</Steps>
+
+## Automatic window placement with `assign`
+
+`assign` places new windows on a specific workspace or output whenever they match a criteria:
+
+```bash
+assign <criteria> [→] [workspace] [number] <workspace>
+assign <criteria> [→] output <name|up|down|left|right>
+```
+
+```bash
+# Open Firefox always on workspace "web"
+assign [app_id="firefox"] workspace web
+
+# Open Thunderbird on workspace number 3
+assign [app_id="thunderbird"] workspace number 3
+
+# Send Steam to the second monitor
+assign [app_id="steam"] output HDMI-A-1
+```
+
+<Note>
+`assign` is equivalent to `for_window <criteria> move container to workspace <workspace>`. The `→` arrow is optional and purely cosmetic.
+</Note>
+
+## Per-window rules with `for_window`
+
+`for_window` runs any sway command whenever a new window matches the given criteria:
+
+```bash
+for_window <criteria> <command>
+```
+
+```bash
+# Open the calculator floating and centered
+for_window [app_id="org.gnome.Calculator"] floating enable
+for_window [app_id="org.gnome.Calculator"] move position center
+
+# Give all Chromium windows a custom title format
+for_window [app_id="chromium"] title_format "<b>%title</b> (Chromium)"
+
+# Prevent notification windows from stealing focus
+for_window [app_id="mako"] no_focus
+```
+
+### Criteria reference
+
+Criteria are specified as a space-separated list of `attribute="value"` pairs inside `[ ]`. All attributes must match.
+
+<AccordionGroup>
+  <Accordion title="Wayland attributes">
+    | Attribute | Description |
+    |---|---|
+    | `app_id` | Wayland app ID (supports regex) |
+    | `tag` | Wayland surface tag (supports regex) |
+    | `title` | Window title (supports regex) |
+    | `floating` | Matches floating windows |
+    | `tiling` | Matches tiling windows |
+    | `all` | Matches every window |
+  </Accordion>
+  <Accordion title="X11 / XWayland attributes">
+    | Attribute | Description |
+    |---|---|
+    | `class` | X11 window class (supports regex) |
+    | `instance` | X11 window instance (supports regex) |
+    | `window_role` | WM_WINDOW_ROLE value (supports regex) |
+    | `window_type` | _NET_WM_WINDOW_TYPE (normal, dialog, etc.) |
+    | `id` | X11 window ID (numeric) |
+  </Accordion>
+  <Accordion title="Universal attributes">
+    | Attribute | Description |
+    |---|---|
+    | `con_id` | Internal container ID |
+    | `con_mark` | Window mark (supports regex) |
+    | `pid` | Process ID (numeric) |
+    | `shell` | Protocol: `xdg_shell` or `xwayland` (supports regex) |
+    | `workspace` | Current workspace name (supports regex) |
+    | `urgent` | Urgency state: `first`, `last`, `newest`, `oldest`, `recent` |
+  </Accordion>
+</AccordionGroup>
+
+Use `__focused__` as a value to match windows with the same attribute as the currently focused window:
+
+```bash
+# Close all windows from the same application as the focused one
+[app_id="__focused__"] kill
+```
+
+Run `swaymsg -t get_tree` to inspect the properties of open windows.
+
+## Renaming workspaces
+
+```bash
+rename workspace [<old_name>] to <new_name>
+```
+
+Omit `<old_name>` to rename the currently focused workspace:
+
+```bash
+rename workspace to "coding"
+rename workspace 2 to "2:browser"
+```
+
+## Initial layout for new workspaces
+
+Set the default layout for containers opened in a fresh workspace:
+
+```bash
+workspace_layout default|stacking|tabbed
+```
+
+Similarly, set the default split orientation:
+
+```bash
+default_orientation horizontal|vertical|auto
+```
+
+`auto` chooses based on the output's aspect ratio.

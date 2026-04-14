@@ -1,0 +1,186 @@
+---
+title: "Sway configuration file: format, variables, and includes"
+description: "Learn where sway's config file lives, how commands and blocks are written, how to define variables, and how to split config across multiple files."
+---
+
+The sway configuration file is a plain-text list of sway commands that run automatically when sway starts. It is the central place for setting your preferences, defining keybindings, configuring outputs and inputs, and launching startup programs. Understanding the file format makes it easier to write, debug, and extend your configuration.
+
+## File location
+
+Sway searches for a configuration file in the following order, using the first file it finds:
+
+1. `$XDG_CONFIG_HOME/sway/config` (usually `~/.config/sway/config`)
+2. `~/.sway/config`
+3. `$XDG_CONFIG_DIRS/sway/config` (usually `/etc/xdg/sway/config`)
+4. `/etc/sway/config`
+
+<Tip>
+A working example configuration is installed at `/etc/sway/config`. Copy it to get started:
+
+```bash
+mkdir -p ~/.config/sway
+cp /etc/sway/config ~/.config/sway/config
+```
+</Tip>
+
+## File format
+
+Each non-empty, non-comment line is a sway command. Lines beginning with `#` are comments.
+
+```bash
+# This is a comment
+set $mod Mod4
+bindsym $mod+Return exec foot
+```
+
+Commands are split into arguments by spaces. You can wrap an argument in single or double quotes to include spaces within it:
+
+```bash
+for_window [title="My App"] floating enable
+output "Dell U2412M" resolution 1920x1200
+```
+
+### Chaining commands
+
+You can run multiple commands on one line by separating them with `,` or `;`:
+
+- `,` — runs commands in sequence, preserving any window criteria across them.
+- `;` — also runs commands in sequence, but resets criteria between each command.
+
+```bash
+# Move focus and then resize — criteria is preserved across the comma
+[app_id="foot"] focus, resize set width 800 px
+```
+
+## Multi-line commands
+
+Break a long command across multiple lines by ending each continuation line with `\`:
+
+```bash
+bindsym Shift+XF86AudioRaiseVolume exec \
+    pactl set-sink-volume @DEFAULT_SINK@ +1%
+```
+
+## Block syntax
+
+Commands that apply a shared prefix to many subcommands can use a block with `{ }`. Any text before the opening `{` is prepended to each line inside the block:
+
+<CodeGroup>
+
+```bash Block syntax
+output eDP-1 {
+    background ~/wallpaper.png fill
+    resolution 1920x1080
+}
+```
+
+```bash Equivalent flat syntax
+output eDP-1 background ~/wallpaper.png fill
+output eDP-1 resolution 1920x1080
+```
+
+</CodeGroup>
+
+Blocks are especially useful for `output`, `input`, `seat`, `bar`, and binding `mode` definitions.
+
+## Variables
+
+Use `set` to define a variable and reuse it throughout your config:
+
+```bash
+set $name value
+```
+
+Variables are expanded at read time wherever `$name` appears in subsequent commands. Prefix a second `$` (i.e. `$$name`) to defer expansion until runtime instead.
+
+The default config uses variables extensively:
+
+```bash
+# Logo key. Use Mod1 for Alt.
+set $mod Mod4
+
+# Home row direction keys, like vim
+set $left h
+set $down j
+set $up k
+set $right l
+
+# Your preferred terminal emulator
+set $term foot
+
+# Your preferred application launcher
+set $menu wmenu-run
+```
+
+These variables are then referenced in keybindings:
+
+```bash
+bindsym $mod+Return exec $term
+bindsym $mod+$left  focus left
+bindsym $mod+d      exec $menu
+```
+
+## The `include` directive
+
+Split your configuration into multiple files using `include`. Paths can be absolute, relative to the parent config, or glob patterns:
+
+```bash
+# Include all files in /etc/sway/config.d/
+include /etc/sway/config.d/*
+
+# Include a single file relative to the config
+include ~/.config/sway/autostart.conf
+```
+
+<Note>
+Each file can only be included once. Sway silently ignores duplicate `include` directives pointing to the same resolved path.
+</Note>
+
+The default config ships with this line at the bottom to allow distribution-level overrides:
+
+```bash
+include @sysconfdir@/sway/config.d/*
+```
+
+## Config-only vs runtime commands
+
+Some commands are **config-only** — they can only appear in the config file, not be sent via `swaymsg`. Examples include `bar`, `include`, `default_orientation`, `workspace_layout`, and `xwayland`.
+
+Other commands are **runtime-only** — they must be invoked via `bindsym` or `swaymsg`, not placed directly in the config. Examples include `border toggle`, `floating toggle`, and `scratchpad show`.
+
+Most commands work in **both** contexts.
+
+## Reloading the config
+
+You can reload the config at any time without restarting sway:
+
+```bash
+swaymsg reload
+```
+
+Or bind it to a key (as the default config does):
+
+```bash
+bindsym $mod+Shift+c reload
+```
+
+<Warning>
+Some settings — such as `default_border` for existing windows and `xwayland` — only take effect for newly created windows or at startup. Reloading the config does not retroactively apply these changes.
+</Warning>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Key bindings" icon="keyboard" href="/configuration/keybindings">
+    Bind keys, switches, and gestures to sway commands
+  </Card>
+  <Card title="Workspaces and window management" icon="table-cells" href="/configuration/workspaces">
+    Navigate workspaces and manage window layouts
+  </Card>
+  <Card title="Appearance" icon="palette" href="/configuration/appearance">
+    Customize borders, fonts, colors, and gaps
+  </Card>
+  <Card title="Input configuration" icon="hand-pointer" href="/configuration/input">
+    Configure keyboards, touchpads, and other input devices
+  </Card>
+</CardGroup>

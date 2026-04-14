@@ -1,0 +1,276 @@
+---
+title: "Configuring key bindings, modes, and gestures in sway"
+description: "Bind keyboard shortcuts, hardware switches, and touch gestures to sway commands using bindsym, bindcode, bindswitch, and bindgesture."
+---
+
+Sway's key binding system maps keyboard combinations, hardware switches, and touch gestures to any sway command or shell program. Bindings are defined in your config file and can also be sent at runtime via `swaymsg`. This page covers the four binding commands, the modifier key names sway recognizes, all available flags, and how to organize bindings with modes.
+
+## Modifier keys
+
+Most keybindings use a modifier key held alongside another key. Sway recognizes the following modifier names:
+
+| Name | Key |
+|---|---|
+| `Shift` | Shift |
+| `Lock` | Caps Lock |
+| `Control` / `Ctrl` | Control |
+| `Mod1` / `Alt` | Alt |
+| `Mod2` | Num Lock |
+| `Mod4` / `Super` | Logo (Windows/Command) key |
+| `Mod5` | AltGr |
+
+The default config uses `Mod4` (the Logo key) as the primary modifier:
+
+```bash
+set $mod Mod4
+```
+
+Use `Mod1` instead if you prefer Alt as your modifier key.
+
+## `bindsym` — bind by key name
+
+`bindsym` is the most common binding command. It maps an XKB key name or combination to a sway command:
+
+```bash
+bindsym [flags] <key combo> <command>
+```
+
+Key combos use `+` as a separator between modifiers and the key name. Use `wev` to discover XKB key names for any key on your keyboard.
+
+### Examples from the default config
+
+```bash
+# Start a terminal
+bindsym $mod+Return exec $term
+
+# Kill focused window
+bindsym $mod+Shift+q kill
+
+# Open application launcher
+bindsym $mod+d exec $menu
+
+# Reload the configuration file
+bindsym $mod+Shift+c reload
+
+# Exit sway
+bindsym $mod+Shift+e exec swaynag -t warning \
+    -m 'Do you really want to exit sway?' \
+    -B 'Yes, exit sway' 'swaymsg exit'
+
+# Focus movement (vim-style and arrow keys)
+bindsym $mod+h focus left
+bindsym $mod+j focus down
+bindsym $mod+k focus up
+bindsym $mod+l focus right
+bindsym $mod+Left  focus left
+bindsym $mod+Down  focus down
+bindsym $mod+Up    focus up
+bindsym $mod+Right focus right
+
+# Move the focused window
+bindsym $mod+Shift+h move left
+bindsym $mod+Shift+j move down
+bindsym $mod+Shift+k move up
+bindsym $mod+Shift+l move right
+
+# Layout toggles
+bindsym $mod+b splith
+bindsym $mod+v splitv
+bindsym $mod+s layout stacking
+bindsym $mod+w layout tabbed
+bindsym $mod+e layout toggle split
+bindsym $mod+f fullscreen
+
+# Floating / scratchpad
+bindsym $mod+Shift+space floating toggle
+bindsym $mod+space       focus mode_toggle
+bindsym $mod+a           focus parent
+bindsym $mod+Shift+minus move scratchpad
+bindsym $mod+minus       scratchpad show
+
+# Special media keys (run even when screen is locked)
+bindsym --locked XF86AudioMute        exec pactl set-sink-mute @DEFAULT_SINK@ toggle
+bindsym --locked XF86AudioLowerVolume exec pactl set-sink-volume @DEFAULT_SINK@ -5%
+bindsym --locked XF86AudioRaiseVolume exec pactl set-sink-volume @DEFAULT_SINK@ +5%
+bindsym --locked XF86AudioPlay        exec playerctl play-pause
+bindsym --locked XF86MonBrightnessDown exec brightnessctl set 5%-
+bindsym --locked XF86MonBrightnessUp   exec brightnessctl set 5%+
+bindsym Print exec grim
+```
+
+### `bindsym` flags
+
+All flags are optional and may be combined:
+
+| Flag | Effect |
+|---|---|
+| `--release` | Run the command when the key combo is **released**, not pressed |
+| `--locked` | Run even when a screen locker is active (default: skipped when locked) |
+| `--inhibited` | Run even when a keyboard shortcuts inhibitor is active (e.g. inside a remote desktop session) |
+| `--no-repeat` | Do not repeat the command while the key is held down |
+| `--to-code` | Translate the keysym to the first configured layout's keycode, making the binding layout-independent |
+| `--no-warn` | Silence the swaynag warning when overwriting an existing binding |
+| `--input-device=<device>` | Restrict the binding to a specific input device; takes priority over generic bindings |
+| `--whole-window` | (Mouse only) Trigger the binding anywhere over the window, not just the title bar |
+| `--border` | (Mouse only) Also trigger when the cursor is over the window border |
+| `--exclude-titlebar` | (Mouse only) Exclude the title bar from the trigger region |
+
+You can also prefix a binding with `Group<1-4>+` to restrict it to a specific XKB key group (layout layer).
+
+### Mouse bindings
+
+Mouse buttons are specified as `button1` through `button9` (X11 ordering: 1=left, 2=middle, 3=right, 4=scroll up, 5=scroll down) or by event code name (`BTN_LEFT`, `BTN_RIGHT`, etc.):
+
+```bash
+# Middle-click to kill a window under the cursor
+bindsym --whole-window button2 kill
+```
+
+## `bindcode` — bind by key code
+
+`bindcode` works like `bindsym` but uses raw key or button codes instead of names. It supports the same flags. Use this when you need a binding tied to a physical key position rather than a symbol:
+
+```bash
+bindcode [flags] <code> <command>
+```
+
+Unbind with `unbindcode` using the same flags and code.
+
+## `bindswitch` — bind hardware switches
+
+`bindswitch` runs a command when a hardware switch changes state. Supported switches are `lid` (laptop lid), `tablet` (tablet mode), and `keypad_slide`:
+
+```bash
+bindswitch [--locked] [--no-warn] [--reload] <switch>:<state> <command>
+```
+
+Valid states are `on`, `off`, and `toggle`.
+
+```bash
+# Lock screen when lid is closed
+bindswitch lid:on exec swaylock -f -c 000000
+
+# Show virtual keyboard on tablet mode entry
+bindswitch tablet:on exec busctl call --user sm.puri.OSK0 \
+    /sm/puri/OSK0 sm.puri.OSK0 SetVisible b true
+
+# Log lid movement in either direction
+bindswitch lid:toggle exec echo "Lid moved"
+```
+
+<Note>
+The `--reload` flag causes the binding to also fire when the config is reloaded. Bindings with `toggle` state are not executed on reload.
+</Note>
+
+Unbind with `unbindswitch <switch>:<state>`.
+
+## `bindgesture` — bind touch gestures
+
+`bindgesture` executes a command when a recognized touchpad gesture is detected:
+
+```bash
+bindgesture [--exact] [--input-device=<device>] [--no-warn] \
+    <gesture>[:<fingers>][:directions] <command>
+```
+
+### Supported gestures
+
+| Gesture | Fingers | Directions |
+|---|---|---|
+| `hold` | 1–5 | none |
+| `swipe` | 3–5 | `up`, `down`, `left`, `right` |
+| `pinch` | 2–5 | `up`, `down`, `left`, `right`, `inward`, `outward`, `clockwise`, `counterclockwise` |
+
+Combine multiple directions with `+`. Leave `fingers` empty to match any finger count.
+
+```bash
+# Swipe between workspaces
+bindgesture swipe:right workspace prev
+bindgesture swipe:left  workspace next
+
+# Move focused container by pinching inward
+bindgesture pinch:inward+up    move up
+bindgesture pinch:inward+down  move down
+bindgesture pinch:inward+left  move left
+bindgesture pinch:inward+right move right
+```
+
+<Tip>
+Use `--exact` to match only when exactly the specified directions are detected. If both an exact and a non-exact binding would match, the exact binding wins.
+</Tip>
+
+Unbind with `unbindgesture [--exact] [--input-device=<device>] <gesture>[:<fingers>][:directions]`.
+
+## Binding modes
+
+Modes let you create separate layers of keybindings that are activated and deactivated by a command. Only bindings defined inside the active mode are in effect (plus any in `default`).
+
+```bash
+mode [--pango_markup] <mode-name> {
+    bindsym ...
+    bindcode ...
+    set ...
+}
+```
+
+Switch to a mode with the `mode` command. Switch back to the default mode by binding a key to `mode "default"`.
+
+### Example: resize mode
+
+The default config ships a resize mode:
+
+```bash
+mode "resize" {
+    # Shrink/grow width and height with vim keys
+    bindsym h resize shrink width  10px
+    bindsym j resize grow   height 10px
+    bindsym k resize shrink height 10px
+    bindsym l resize grow   width  10px
+
+    # Arrow keys work too
+    bindsym Left  resize shrink width  10px
+    bindsym Down  resize grow   height 10px
+    bindsym Up    resize shrink height 10px
+    bindsym Right resize grow   width  10px
+
+    # Return to default mode
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+}
+
+# Enter resize mode
+bindsym $mod+r mode "resize"
+```
+
+<Tip>
+Use `--pango_markup` on the `mode` declaration to render the mode name with Pango markup in the status bar.
+</Tip>
+
+## Removing bindings
+
+Remove a previously defined binding with the corresponding `unbind*` command, providing the same flags and combo used when it was created:
+
+```bash
+# Remove a symbol binding
+unbindsym $mod+Return
+
+# Remove a locked binding
+unbindsym --locked XF86AudioMute
+
+# Remove a device-specific binding
+unbindsym --input-device=/dev/input/event5 $mod+F1
+```
+
+## Floating window drag modifier
+
+The `floating_modifier` command lets you hold a modifier key and use the mouse to drag or resize any window:
+
+```bash
+# Left-click to move, right-click to resize
+floating_modifier $mod normal
+
+# Inverse: left-click to resize, right-click to move
+floating_modifier $mod inverse
+```
+
+Set the modifier to `none` to disable mouse-based window manipulation.

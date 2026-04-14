@@ -1,0 +1,331 @@
+---
+title: "IPC event types reference for the sway WM compositor"
+description: "Complete reference for all 10 sway IPC event types, their JSON payloads, change values, and how to subscribe and monitor them with swaymsg."
+---
+
+This page documents every event type that sway can push to subscribed IPC clients. For an introduction to the IPC protocol and how to open a connection, see the [IPC protocol overview](/reference/ipc-overview).
+
+## Subscribing to events
+
+Send a `SUBSCRIBE` message (type `2`) with a JSON array of event names to begin receiving events on the current connection. With `swaymsg`, use the `-t subscribe` flag:
+
+```bash
+swaymsg -t subscribe '["workspace", "window"]'
+```
+
+To keep the connection open and print every incoming event, add `--monitor`:
+
+```bash
+swaymsg --monitor -t subscribe '["workspace"]'
+```
+
+Press `Ctrl+C` to stop. If any event name in the array is invalid, the subscribe request fails and no events are delivered.
+
+<Note>
+Event frames use the same binary framing as replies. The `payload-type` field in an event frame has the most-significant bit set (`0x80000000`), which distinguishes events from command replies.
+</Note>
+
+## Event types
+
+### 0x80000000 — workspace
+
+Sent whenever a change involving a workspace occurs, such as creation, destruction, focus change, or rename.
+
+<ResponseField name="change" type="string" required>
+  The type of change that occurred.
+
+  | Value | Description |
+  |---|---|
+  | `init` | The workspace was created. |
+  | `empty` | The workspace is empty and is being destroyed because it is not visible. |
+  | `focus` | The workspace was focused. Check the `old` property for the previous workspace. |
+  | `move` | The workspace was moved to a different output. |
+  | `rename` | The workspace was renamed. |
+  | `urgent` | A window's urgency hint was set or all urgency hints on the workspace were cleared. |
+  | `reload` | The configuration file was reloaded. |
+</ResponseField>
+
+<ResponseField name="current" type="object" required>
+  The affected workspace node, or `null` for `reload` changes. Has the same structure as a node in `GET_TREE`.
+</ResponseField>
+
+<ResponseField name="old" type="object">
+  For a `focus` change, the workspace that was previously focused. `null` for all other change types.
+</ResponseField>
+
+```json Example event (init)
+{
+  "change": "init",
+  "old": null,
+  "current": {
+    "id": 10,
+    "name": "2",
+    "rect": { "x": 0, "y": 0, "width": 0, "height": 0 },
+    "focused": false,
+    "focus": [],
+    "border": "none",
+    "current_border_width": 0,
+    "layout": "splith",
+    "percent": null,
+    "window_rect": { "x": 0, "y": 0, "width": 0, "height": 0 },
+    "deco_rect": { "x": 0, "y": 0, "width": 0, "height": 0 },
+    "geometry": { "x": 0, "y": 0, "width": 0, "height": 0 },
+    "window": null,
+    "urgent": false,
+    "floating_nodes": [],
+    "num": 2,
+    "output": "eDP-1",
+    "type": "workspace",
+    "representation": null,
+    "nodes": []
+  }
+}
+```
+
+---
+
+### 0x80000001 — output
+
+Sent whenever an output is added, removed, or reconfigured.
+
+<ResponseField name="change" type="string" required>
+  The reason for the change. Currently the only value is `unspecified`.
+</ResponseField>
+
+```json Example event
+{
+  "change": "unspecified"
+}
+```
+
+---
+
+### 0x80000002 — mode
+
+Sent whenever the active binding mode changes.
+
+<ResponseField name="change" type="string" required>
+  The name of the binding mode that became active, for example `default` or `resize`.
+</ResponseField>
+
+<ResponseField name="pango_markup" type="boolean" required>
+  Whether the mode name should be parsed as Pango markup.
+</ResponseField>
+
+```json Example event
+{
+  "change": "default",
+  "pango_markup": false
+}
+```
+
+---
+
+### 0x80000003 — window
+
+Sent whenever a change involving a window occurs.
+
+<ResponseField name="change" type="string" required>
+  The type of change that occurred.
+
+  | Value | Description |
+  |---|---|
+  | `new` | The window was created. |
+  | `close` | The window was closed. |
+  | `focus` | The window was focused. |
+  | `title` | The window's title changed. |
+  | `fullscreen_mode` | The window's fullscreen mode changed. |
+  | `move` | The window was reparented in the tree. |
+  | `floating` | The window became floating or stopped being floating. |
+  | `urgent` | The window's urgency hint status changed. |
+  | `mark` | A mark was added to or removed from the window. |
+</ResponseField>
+
+<ResponseField name="container" type="object" required>
+  The affected window node. Has the same structure as a node in `GET_TREE`.
+</ResponseField>
+
+```json Example event (new)
+{
+  "change": "new",
+  "container": {
+    "id": 12,
+    "name": null,
+    "rect": { "x": 0, "y": 0, "width": 0, "height": 0 },
+    "focused": false,
+    "focus": [],
+    "border": "none",
+    "current_border_width": 0,
+    "layout": "none",
+    "percent": 0.0,
+    "window_rect": { "x": 0, "y": 0, "width": 0, "height": 0 },
+    "deco_rect": { "x": 0, "y": 0, "width": 0, "height": 0 },
+    "geometry": { "x": 0, "y": 0, "width": 1124, "height": 422 },
+    "window": 4194313,
+    "urgent": false,
+    "floating_nodes": [],
+    "type": "con",
+    "pid": 19787,
+    "app_id": null,
+    "window_properties": {
+      "class": "URxvt",
+      "instance": "urxvt",
+      "transient_for": null
+    },
+    "nodes": []
+  }
+}
+```
+
+---
+
+### 0x80000004 — barconfig_update
+
+Sent whenever the configuration for a bar changes. The event payload is identical to the reply from `GET_BAR_CONFIG` when a bar ID is given as the request payload. See [GET_BAR_CONFIG](/reference/ipc-messages#6-get-bar-config) for the full property list.
+
+---
+
+### 0x80000005 — binding
+
+Sent whenever a configured binding is executed.
+
+<ResponseField name="change" type="string" required>
+  The change that occurred. Currently the only value is `run`.
+</ResponseField>
+
+<ResponseField name="command" type="string" required>
+  The command associated with the binding.
+</ResponseField>
+
+<ResponseField name="event_state_mask" type="array" required>
+  An array of strings, one per modifier key active when the binding was triggered, for example `["Mod4"]`.
+</ResponseField>
+
+<ResponseField name="input_code" type="integer" required>
+  For keyboard bindcodes, the key code. For mouse bindings, the X11 button number if one exists. `0` in all other cases.
+</ResponseField>
+
+<ResponseField name="symbol" type="string" required>
+  For keyboard bindsyms, the symbol string. `null` for all other binding types.
+</ResponseField>
+
+<ResponseField name="input_type" type="string" required>
+  The input type that triggered the binding. One of: `keyboard`, `mouse`.
+</ResponseField>
+
+```json Example event
+{
+  "change": "run",
+  "binding": {
+    "command": "workspace 2",
+    "event_state_mask": [
+      "Mod4"
+    ],
+    "input_code": 0,
+    "symbol": "2",
+    "input_type": "keyboard"
+  }
+}
+```
+
+---
+
+### 0x80000006 — shutdown
+
+Sent when the IPC is shutting down because sway is exiting.
+
+<ResponseField name="change" type="string" required>
+  The reason for the shutdown. Currently the only value is `exit`.
+</ResponseField>
+
+```json Example event
+{
+  "change": "exit"
+}
+```
+
+---
+
+### 0x80000007 — tick
+
+Sent when a client first subscribes to tick events, or when any IPC client sends a `SEND_TICK` message.
+
+<ResponseField name="first" type="boolean" required>
+  `true` if this event was triggered by the initial subscription, `false` if it was triggered by a `SEND_TICK` message.
+</ResponseField>
+
+<ResponseField name="payload" type="string" required>
+  The payload string provided in the `SEND_TICK` message, or an empty string if there was none.
+</ResponseField>
+
+```json Example event
+{
+  "first": true,
+  "payload": ""
+}
+```
+
+---
+
+### 0x80000014 — bar_state_update
+
+Sent when the visibility of a bar changes because a modifier key was pressed or released.
+
+<ResponseField name="id" type="string" required>
+  The ID of the bar whose visibility changed.
+</ResponseField>
+
+<ResponseField name="visible_by_modifier" type="boolean" required>
+  Whether the bar should be made visible due to the modifier being held.
+</ResponseField>
+
+```json Example event
+{
+  "id": "bar-0",
+  "visible_by_modifier": true
+}
+```
+
+---
+
+### 0x80000015 — input
+
+Sent when something related to an input device changes.
+
+<ResponseField name="change" type="string" required>
+  What changed.
+
+  | Value | Description |
+  |---|---|
+  | `added` | The input device became available. |
+  | `removed` | The input device is no longer available. |
+  | `xkb_keymap` | (Keyboards only) The keymap for the keyboard changed. |
+  | `xkb_layout` | (Keyboards only) The effective layout in the keymap changed. |
+  | `libinput_config` | (libinput devices only) A libinput config option for the device changed. |
+</ResponseField>
+
+<ResponseField name="input" type="object" required>
+  The input device that changed. Has the same structure as the objects returned by `GET_INPUTS`. See [GET_INPUTS](/reference/ipc-messages#100-get-inputs) for the full property list.
+</ResponseField>
+
+```json Example event (xkb_layout change)
+{
+  "change": "xkb_layout",
+  "input": {
+    "identifier": "1:1:AT_Translated_Set_2_keyboard",
+    "name": "AT Translated Set 2 keyboard",
+    "vendor": 1,
+    "product": 1,
+    "type": "keyboard",
+    "xkb_layout_names": [
+      "English (US)",
+      "English (Dvorak)"
+    ],
+    "xkb_active_layout_index": 1,
+    "xkb_active_layout_name": "English (Dvorak)",
+    "libinput": {
+      "send_events": "enabled"
+    }
+  }
+}
+```

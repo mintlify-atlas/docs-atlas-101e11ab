@@ -1,0 +1,867 @@
+---
+title: "IPC message types reference for the sway compositor"
+description: "Complete reference for all 14 sway IPC message types, their request formats, and the JSON response schemas returned for each type."
+---
+
+This page documents every IPC message type supported by sway, including the request format, the JSON structure of the reply, and the meaning of each property. For a protocol overview and message framing details, see the [IPC protocol overview](/reference/ipc-overview).
+
+<Note>
+For all replies, any properties not listed on this page are subject to removal in a future release. Do not depend on undocumented fields.
+</Note>
+
+## 0. RUN_COMMAND
+
+Parses and runs the payload string as one or more sway commands.
+
+**Request:** The payload is a string containing one or more sway commands, separated by `;` or `,`.
+
+**Reply:** An array of result objects, one per command that was parsed.
+
+<ResponseField name="success" type="boolean" required>
+  Whether the command was executed successfully.
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  A human-readable error message. Present when `success` is `false`.
+</ResponseField>
+
+<ResponseField name="parse_error" type="boolean">
+  Whether the failure was caused by an unknown or unparseable command. Present when `success` is `false`.
+</ResponseField>
+
+```json Example reply
+[
+  {
+    "success": true
+  },
+  {
+    "success": false,
+    "parse_error": true,
+    "error": "Invalid/unknown command"
+  }
+]
+```
+
+## 1. GET_WORKSPACES
+
+Retrieves the list of current workspaces.
+
+**Request:** No payload.
+
+**Reply:** An array of workspace objects.
+
+<ResponseField name="num" type="integer" required>
+  The workspace number, or `-1` for workspaces whose names do not start with a number.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  The name of the workspace.
+</ResponseField>
+
+<ResponseField name="visible" type="boolean" required>
+  Whether the workspace is currently visible on any output.
+</ResponseField>
+
+<ResponseField name="focused" type="boolean" required>
+  Whether the workspace is currently focused by the default seat (`seat0`).
+</ResponseField>
+
+<ResponseField name="urgent" type="boolean" required>
+  Whether any window on the workspace has the urgent flag set.
+</ResponseField>
+
+<ResponseField name="rect" type="object" required>
+  The bounds of the workspace.
+  <Expandable title="properties">
+    <ResponseField name="x" type="integer">X position in pixels.</ResponseField>
+    <ResponseField name="y" type="integer">Y position in pixels.</ResponseField>
+    <ResponseField name="width" type="integer">Width in pixels.</ResponseField>
+    <ResponseField name="height" type="integer">Height in pixels.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="output" type="string" required>
+  The name of the output the workspace is on.
+</ResponseField>
+
+```json Example reply
+[
+  {
+    "num": 1,
+    "name": "1",
+    "visible": true,
+    "focused": true,
+    "rect": {
+      "x": 0,
+      "y": 23,
+      "width": 1920,
+      "height": 1057
+    },
+    "output": "eDP-1"
+  }
+]
+```
+
+## 2. SUBSCRIBE
+
+Subscribes this IPC connection to one or more event types.
+
+**Request:** A JSON array of event name strings. For example: `["workspace", "window"]`. See the [IPC event types reference](/reference/ipc-events) for valid names.
+
+**Reply:** A single object.
+
+<ResponseField name="success" type="boolean" required>
+  Whether the subscription was accepted. Returns `false` if any event name is invalid.
+</ResponseField>
+
+```json Example reply
+{
+  "success": true
+}
+```
+
+## 3. GET_OUTPUTS
+
+Retrieves the list of current outputs (monitors).
+
+**Request:** No payload.
+
+**Reply:** An array of output objects.
+
+<ResponseField name="name" type="string" required>
+  The output name. On DRM this is the connector name, for example `eDP-1` or `HDMI-A-2`.
+</ResponseField>
+
+<ResponseField name="make" type="string" required>
+  The make (manufacturer) of the output.
+</ResponseField>
+
+<ResponseField name="model" type="string" required>
+  The model of the output.
+</ResponseField>
+
+<ResponseField name="serial" type="string" required>
+  The output's serial number as a hexadecimal string.
+</ResponseField>
+
+<ResponseField name="active" type="boolean" required>
+  Whether this output is active and enabled.
+</ResponseField>
+
+<ResponseField name="dpms" type="boolean" required>
+  **Deprecated.** Use `power` instead. Whether this output is on via DPMS.
+</ResponseField>
+
+<ResponseField name="power" type="boolean" required>
+  Whether this output is currently powered on.
+</ResponseField>
+
+<ResponseField name="primary" type="boolean" required>
+  Always `false` for Wayland. Included for i3 compatibility.
+</ResponseField>
+
+<ResponseField name="scale" type="float" required>
+  The current scale factor, or `-1` for disabled outputs.
+</ResponseField>
+
+<ResponseField name="subpixel_hinting" type="string" required>
+  Current subpixel hinting. One of: `rgb`, `bgr`, `vrgb`, `vbgr`, `none`.
+</ResponseField>
+
+<ResponseField name="transform" type="string" required>
+  Current output transform. One of: `normal`, `90`, `180`, `270`, `flipped-90`, `flipped-180`, `flipped-270`.
+</ResponseField>
+
+<ResponseField name="current_workspace" type="string" required>
+  The name of the workspace currently visible on this output, or `null` for disabled outputs.
+</ResponseField>
+
+<ResponseField name="modes" type="array" required>
+  Array of supported video mode objects.
+  <Expandable title="mode properties">
+    <ResponseField name="width" type="integer">Width in pixels.</ResponseField>
+    <ResponseField name="height" type="integer">Height in pixels.</ResponseField>
+    <ResponseField name="refresh" type="integer">Refresh rate in millihertz.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="current_mode" type="object" required>
+  The currently active video mode.
+  <Expandable title="properties">
+    <ResponseField name="width" type="integer">Width in pixels.</ResponseField>
+    <ResponseField name="height" type="integer">Height in pixels.</ResponseField>
+    <ResponseField name="refresh" type="integer">Refresh rate in millihertz.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="rect" type="object" required>
+  The bounding rectangle of the output.
+  <Expandable title="properties">
+    <ResponseField name="x" type="integer">X position in pixels.</ResponseField>
+    <ResponseField name="y" type="integer">Y position in pixels.</ResponseField>
+    <ResponseField name="width" type="integer">Width in pixels.</ResponseField>
+    <ResponseField name="height" type="integer">Height in pixels.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="hdr" type="boolean" required>
+  Whether HDR is enabled on this output.
+</ResponseField>
+
+```json Example reply
+[
+  {
+    "name": "HDMI-A-2",
+    "make": "Unknown",
+    "model": "NS-19E310A13",
+    "serial": "0x00000001",
+    "active": true,
+    "primary": false,
+    "scale": 1.0,
+    "subpixel_hinting": "rgb",
+    "transform": "normal",
+    "current_workspace": "1",
+    "modes": [
+      { "width": 1920, "height": 1080, "refresh": 60000 }
+    ],
+    "current_mode": {
+      "width": 1920,
+      "height": 1080,
+      "refresh": 60000
+    }
+  }
+]
+```
+
+## 4. GET_TREE
+
+Retrieves a JSON representation of the full node layout tree.
+
+**Request:** No payload.
+
+**Reply:** A single root node object. Each node may contain child nodes in the `nodes` and `floating_nodes` arrays, forming a recursive tree.
+
+<ResponseField name="id" type="integer" required>
+  The internal unique ID for this node.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  The name of the node — the output name, workspace name, or window title. The scratchpad output is named `__i3_scratch` for i3 compatibility.
+</ResponseField>
+
+<ResponseField name="type" type="string" required>
+  The node type. One of: `root`, `output`, `workspace`, `con`, `floating_con`.
+</ResponseField>
+
+<ResponseField name="border" type="string" required>
+  The border style. One of: `normal`, `none`, `pixel`, `csd`.
+</ResponseField>
+
+<ResponseField name="current_border_width" type="integer" required>
+  Number of pixels used for the border width.
+</ResponseField>
+
+<ResponseField name="layout" type="string" required>
+  The layout of the node. One of: `splith`, `splitv`, `stacked`, `tabbed`, `output`.
+</ResponseField>
+
+<ResponseField name="orientation" type="string" required>
+  The orientation of the node. One of: `vertical`, `horizontal`, `none`.
+</ResponseField>
+
+<ResponseField name="percent" type="float" required>
+  The fraction of the parent this node occupies, or `null` for the root node and other special nodes such as the scratchpad.
+</ResponseField>
+
+<ResponseField name="rect" type="object" required>
+  Absolute geometry of the node including borders but excluding decorations.
+  <Expandable title="properties">
+    <ResponseField name="x" type="integer">X position.</ResponseField>
+    <ResponseField name="y" type="integer">Y position.</ResponseField>
+    <ResponseField name="width" type="integer">Width in pixels.</ResponseField>
+    <ResponseField name="height" type="integer">Height in pixels.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="window_rect" type="object" required>
+  Geometry of the content area inside the node, relative to the node itself. Borders and decorations are outside this rectangle.
+  <Expandable title="properties">
+    <ResponseField name="x" type="integer">X offset.</ResponseField>
+    <ResponseField name="y" type="integer">Y offset.</ResponseField>
+    <ResponseField name="width" type="integer">Width in pixels.</ResponseField>
+    <ResponseField name="height" type="integer">Height in pixels.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="deco_rect" type="object" required>
+  Geometry of the decorations relative to the parent node.
+  <Expandable title="properties">
+    <ResponseField name="x" type="integer">X offset.</ResponseField>
+    <ResponseField name="y" type="integer">Y offset.</ResponseField>
+    <ResponseField name="width" type="integer">Width in pixels.</ResponseField>
+    <ResponseField name="height" type="integer">Height in pixels.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="geometry" type="object" required>
+  The natural geometry the content would use if allowed to size itself.
+  <Expandable title="properties">
+    <ResponseField name="x" type="integer">X offset.</ResponseField>
+    <ResponseField name="y" type="integer">Y offset.</ResponseField>
+    <ResponseField name="width" type="integer">Width in pixels.</ResponseField>
+    <ResponseField name="height" type="integer">Height in pixels.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="urgent" type="boolean">
+  Whether this node or any descendant has the urgent hint set. May be absent when sway is compiled without XWayland support.
+</ResponseField>
+
+<ResponseField name="sticky" type="boolean" required>
+  Whether the node is sticky (appears on all workspaces).
+</ResponseField>
+
+<ResponseField name="marks" type="array" required>
+  List of mark strings assigned to this node.
+</ResponseField>
+
+<ResponseField name="focused" type="boolean" required>
+  Whether this node is currently focused by the default seat (`seat0`).
+</ResponseField>
+
+<ResponseField name="focus" type="array" required>
+  Array of child node IDs in the current focus order.
+</ResponseField>
+
+<ResponseField name="nodes" type="array" required>
+  The tiling child nodes for this node.
+</ResponseField>
+
+<ResponseField name="floating_nodes" type="array" required>
+  The floating child nodes for this node.
+</ResponseField>
+
+<ResponseField name="representation" type="string">
+  (Workspaces only) A string representation of the workspace layout, useful for bug reports.
+</ResponseField>
+
+<ResponseField name="fullscreen_mode" type="integer">
+  (Containers and windows only) Fullscreen mode: `0` = none, `1` = full workspace, `2` = global fullscreen.
+</ResponseField>
+
+<ResponseField name="floating" type="string">
+  Floating state of a container. Either `auto_off` or `user_on`.
+</ResponseField>
+
+<ResponseField name="scratchpad_state" type="string">
+  Whether the window is in the scratchpad. Either `none` or `fresh`.
+</ResponseField>
+
+<ResponseField name="app_id" type="string">
+  (Windows only) For xdg-shell windows, the application ID if set. Otherwise `null`.
+</ResponseField>
+
+<ResponseField name="pid" type="integer">
+  (Windows only) The PID of the application that owns the window.
+</ResponseField>
+
+<ResponseField name="foreign_toplevel_identifier" type="string">
+  (Windows only) The ext-foreign-toplevel-list-v1 toplevel identifier for this node.
+</ResponseField>
+
+<ResponseField name="visible" type="boolean">
+  (Windows only) Whether the window is currently visible.
+</ResponseField>
+
+<ResponseField name="shell" type="string">
+  (Windows only) The shell of the window, for example `xdg_shell` or `xwayland`.
+</ResponseField>
+
+<ResponseField name="inhibit_idle" type="boolean">
+  (Windows only) Whether the window is inhibiting idle.
+</ResponseField>
+
+<ResponseField name="idle_inhibitors" type="object">
+  (Windows only) State of idle inhibitors for this window.
+  <Expandable title="properties">
+    <ResponseField name="application" type="string">Application-level inhibitor state. One of: `enabled`, `none`.</ResponseField>
+    <ResponseField name="user" type="string">User-level inhibitor state. One of: `focus`, `fullscreen`, `open`, `visible`, `none`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="sandbox_engine" type="string">
+  (Windows only) The associated sandbox engine, or `null`.
+</ResponseField>
+
+<ResponseField name="sandbox_app_id" type="string">
+  (Windows only) The app ID provided by the sandbox engine, or `null`.
+</ResponseField>
+
+<ResponseField name="sandbox_instance_id" type="string">
+  (Windows only) The instance ID provided by the sandbox engine, or `null`.
+</ResponseField>
+
+<ResponseField name="tag" type="string">
+  (Windows only) For xdg-shell windows, the toplevel tag if set. Otherwise `null`.
+</ResponseField>
+
+<ResponseField name="window" type="integer">
+  (XWayland windows only) The X11 window ID.
+</ResponseField>
+
+<ResponseField name="window_properties" type="object">
+  (XWayland windows only) X11 window properties.
+  <Expandable title="properties">
+    <ResponseField name="title" type="string">Window title.</ResponseField>
+    <ResponseField name="class" type="string">Window class.</ResponseField>
+    <ResponseField name="instance" type="string">Window instance.</ResponseField>
+    <ResponseField name="window_role" type="string">Window role.</ResponseField>
+    <ResponseField name="window_type" type="string">Window type.</ResponseField>
+    <ResponseField name="transient_for" type="integer">X11 window ID this window is transient for, or `null`.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+## 5. GET_MARKS
+
+Retrieves the names of all currently set marks.
+
+**Request:** No payload.
+
+**Reply:** An array of strings. Each mark name is unique — a mark can only be set on one container at a time. The order is undefined.
+
+```json Example reply
+[
+  "one",
+  "test"
+]
+```
+
+## 6. GET_BAR_CONFIG
+
+Retrieves bar configuration. The behavior differs depending on whether a payload is provided.
+
+<AccordionGroup>
+  <Accordion title="Without a payload — list bar IDs">
+    **Request:** No payload.
+
+    **Reply:** An array of bar ID strings.
+
+    ```json Example reply
+    [
+      "bar-0",
+      "bar-1"
+    ]
+```
+  </Accordion>
+
+  <Accordion title="With a bar ID payload — get bar config">
+    **Request:** A bar ID string as the payload, for example `bar-0`.
+
+    **Reply:** An object representing the configuration for the specified bar.
+
+    <ResponseField name="id" type="string" required>
+      The bar ID.
+    </ResponseField>
+
+    <ResponseField name="mode" type="string" required>
+      The bar display mode. One of: `dock`, `hide`, `invisible`.
+    </ResponseField>
+
+    <ResponseField name="position" type="string" required>
+      The bar position. One of: `bottom`, `top`.
+    </ResponseField>
+
+    <ResponseField name="status_command" type="string" required>
+      The command to run to generate the status line.
+    </ResponseField>
+
+    <ResponseField name="font" type="string" required>
+      The font for bar text.
+    </ResponseField>
+
+    <ResponseField name="workspace_buttons" type="boolean" required>
+      Whether workspace buttons are displayed.
+    </ResponseField>
+
+    <ResponseField name="workspace_min_width" type="integer" required>
+      Minimum width in pixels for workspace buttons.
+    </ResponseField>
+
+    <ResponseField name="binding_mode_indicator" type="boolean" required>
+      Whether the current binding mode is shown on the bar.
+    </ResponseField>
+
+    <ResponseField name="verbose" type="boolean" required>
+      Always `false`. Included for i3 compatibility.
+    </ResponseField>
+
+    <ResponseField name="colors" type="object" required>
+      Bar colors. All values are `#RRGGBBAA` strings.
+      <Expandable title="color properties">
+        <ResponseField name="background" type="string">Bar background on unfocused outputs.</ResponseField>
+        <ResponseField name="statusline" type="string">Status line text on unfocused outputs.</ResponseField>
+        <ResponseField name="separator" type="string">Separator text on unfocused outputs.</ResponseField>
+        <ResponseField name="focused_background" type="string">Bar background on the focused output.</ResponseField>
+        <ResponseField name="focused_statusline" type="string">Status line text on the focused output.</ResponseField>
+        <ResponseField name="focused_separator" type="string">Separator text on the focused output.</ResponseField>
+        <ResponseField name="focused_workspace_text" type="string">Text of the focused workspace button.</ResponseField>
+        <ResponseField name="focused_workspace_bg" type="string">Background of the focused workspace button.</ResponseField>
+        <ResponseField name="focused_workspace_border" type="string">Border of the focused workspace button.</ResponseField>
+        <ResponseField name="active_workspace_text" type="string">Text of workspace buttons for visible workspaces on unfocused outputs.</ResponseField>
+        <ResponseField name="active_workspace_bg" type="string">Background of workspace buttons for visible workspaces on unfocused outputs.</ResponseField>
+        <ResponseField name="active_workspace_border" type="string">Border of workspace buttons for visible workspaces on unfocused outputs.</ResponseField>
+        <ResponseField name="inactive_workspace_text" type="string">Text of workspace buttons for non-visible workspaces.</ResponseField>
+        <ResponseField name="inactive_workspace_bg" type="string">Background of workspace buttons for non-visible workspaces.</ResponseField>
+        <ResponseField name="inactive_workspace_border" type="string">Border of workspace buttons for non-visible workspaces.</ResponseField>
+        <ResponseField name="urgent_workspace_text" type="string">Text of workspace buttons for workspaces with an urgent window.</ResponseField>
+        <ResponseField name="urgent_workspace_bg" type="string">Background of workspace buttons for workspaces with an urgent window.</ResponseField>
+        <ResponseField name="urgent_workspace_border" type="string">Border of workspace buttons for workspaces with an urgent window.</ResponseField>
+        <ResponseField name="binding_mode_text" type="string">Text of the binding mode indicator.</ResponseField>
+        <ResponseField name="binding_mode_bg" type="string">Background of the binding mode indicator.</ResponseField>
+        <ResponseField name="binding_mode_border" type="string">Border of the binding mode indicator.</ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <ResponseField name="gaps" type="object" required>
+      Gaps around the bar.
+      <Expandable title="properties">
+        <ResponseField name="top" type="integer">Top gap in pixels.</ResponseField>
+        <ResponseField name="right" type="integer">Right gap in pixels.</ResponseField>
+        <ResponseField name="bottom" type="integer">Bottom gap in pixels.</ResponseField>
+        <ResponseField name="left" type="integer">Left gap in pixels.</ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <ResponseField name="bar_height" type="integer" required>
+      Absolute bar height in pixels, or `0` to size automatically based on the font.
+    </ResponseField>
+
+    <ResponseField name="status_padding" type="integer" required>
+      Vertical padding for the status line in pixels.
+    </ResponseField>
+
+    <ResponseField name="status_edge_padding" type="integer" required>
+      Horizontal padding for the status line when at the edge of an output.
+    </ResponseField>
+
+    ```json Example reply
+    {
+      "id": "bar-0",
+      "mode": "dock",
+      "position": "top",
+      "status_command": "while date +'%Y-%m-%d %l:%M:%S %p'; do sleep 1; done",
+      "font": "monospace 10",
+      "gaps": { "top": 0, "right": 0, "bottom": 0, "left": 0 },
+      "bar_height": 0,
+      "status_padding": 1,
+      "status_edge_padding": 3,
+      "workspace_buttons": true,
+      "workspace_min_width": 0,
+      "binding_mode_indicator": true,
+      "verbose": false,
+      "colors": {
+        "background": "#323232ff",
+        "statusline": "#ffffffff",
+        "separator": "#666666ff",
+        "focused_background": "#323232ff",
+        "focused_statusline": "#ffffffff",
+        "focused_separator": "#666666ff",
+        "focused_workspace_border": "#4c7899ff",
+        "focused_workspace_bg": "#285577ff",
+        "focused_workspace_text": "#ffffffff",
+        "inactive_workspace_border": "#32323200",
+        "inactive_workspace_bg": "#32323200",
+        "inactive_workspace_text": "#5c5c5cff",
+        "active_workspace_border": "#333333ff",
+        "active_workspace_bg": "#5f676aff",
+        "active_workspace_text": "#ffffffff",
+        "urgent_workspace_border": "#2f343aff",
+        "urgent_workspace_bg": "#900000ff",
+        "urgent_workspace_text": "#ffffffff",
+        "binding_mode_border": "#2f343aff",
+        "binding_mode_bg": "#900000ff",
+        "binding_mode_text": "#ffffffff"
+      }
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## 7. GET_VERSION
+
+Retrieves version information about the running sway process.
+
+**Request:** No payload.
+
+**Reply:** A single object.
+
+<ResponseField name="major" type="integer" required>
+  The major version number.
+</ResponseField>
+
+<ResponseField name="minor" type="integer" required>
+  The minor version number.
+</ResponseField>
+
+<ResponseField name="patch" type="integer" required>
+  The patch version number.
+</ResponseField>
+
+<ResponseField name="human_readable" type="string" required>
+  A human-readable version string that typically includes the git commit hash and branch name.
+</ResponseField>
+
+<ResponseField name="loaded_config_file_name" type="string" required>
+  The absolute path of the config file that is currently loaded.
+</ResponseField>
+
+```json Example reply
+{
+  "human_readable": "1.0-rc1-117-g2f7247e0 (Feb 24 2019, branch 'master')",
+  "major": 1,
+  "minor": 0,
+  "patch": 0,
+  "loaded_config_file_name": "/home/user/.config/sway/config"
+}
+```
+
+## 8. GET_BINDING_MODES
+
+Retrieves the list of binding mode names currently configured.
+
+**Request:** No payload.
+
+**Reply:** An array of strings. The result always contains at least one entry — `default` — which is the default binding mode.
+
+```json Example reply
+[
+  "default",
+  "resize"
+]
+```
+
+## 9. GET_CONFIG
+
+Retrieves the contents of the config file that was last loaded.
+
+**Request:** No payload.
+
+**Reply:** A single object with one property.
+
+<ResponseField name="config" type="string" required>
+  The full text of the last loaded sway config file. Included files are not expanded.
+</ResponseField>
+
+```json Example reply
+{
+  "config": "set $mod Mod4\nbindsym $mod+q exit\n"
+}
+```
+
+## 10. SEND_TICK
+
+Issues a `tick` event to all IPC clients that have subscribed to tick events.
+
+**Request:** An optional string payload. If provided, the string is included in the tick event sent to subscribers.
+
+**Reply:** A single object.
+
+<ResponseField name="success" type="boolean" required>
+  Whether the tick event was sent successfully.
+</ResponseField>
+
+```json Example reply
+{
+  "success": true
+}
+```
+
+## 11. SYNC
+
+Included for i3 compatibility. This command has no meaningful implementation in sway due to its X11-specific nature and always returns failure.
+
+**Request:** Any payload (ignored).
+
+**Reply:** A single object.
+
+<ResponseField name="success" type="boolean" required>
+  Always `false`.
+</ResponseField>
+
+```json Exact reply
+{
+  "success": false
+}
+```
+
+## 12. GET_BINDING_STATE
+
+Returns the name of the currently active binding mode.
+
+**Request:** No payload.
+
+**Reply:** A single object.
+
+<ResponseField name="name" type="string" required>
+  The name of the currently active binding mode, for example `default`.
+</ResponseField>
+
+```json Example reply
+{
+  "name": "default"
+}
+```
+
+## 100. GET_INPUTS
+
+Retrieves the list of input devices currently available.
+
+**Request:** No payload.
+
+**Reply:** An array of input device objects.
+
+<ResponseField name="identifier" type="string" required>
+  The identifier for the input device, for example `1267:5:Elan_Touchpad`.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  The human-readable name of the device.
+</ResponseField>
+
+<ResponseField name="vendor" type="integer" required>
+  The vendor code for the device.
+</ResponseField>
+
+<ResponseField name="product" type="integer" required>
+  The product code for the device.
+</ResponseField>
+
+<ResponseField name="type" type="string" required>
+  The device type. One of: `keyboard`, `pointer`, `touch`, `tablet_tool`, `tablet_pad`, `switch`.
+</ResponseField>
+
+<ResponseField name="xkb_active_layout_name" type="string">
+  (Keyboards only) The name of the active keyboard layout.
+</ResponseField>
+
+<ResponseField name="xkb_layout_names" type="array">
+  (Keyboards only) A list of all layout names configured for the keyboard.
+</ResponseField>
+
+<ResponseField name="xkb_active_layout_index" type="integer">
+  (Keyboards only) The index of the active keyboard layout in `xkb_layout_names`.
+</ResponseField>
+
+<ResponseField name="scroll_factor" type="float">
+  (Pointers only) Multiplier applied to scroll event values.
+</ResponseField>
+
+<ResponseField name="libinput" type="object">
+  (libinput devices only) Current device settings. Only properties supported by the device are included. All string properties may also be `unknown` if a new option is added to libinput.
+  <Expandable title="libinput properties">
+    <ResponseField name="send_events" type="string">Whether events are sent. One of: `enabled`, `disabled`, `disabled_on_external_mouse`.</ResponseField>
+    <ResponseField name="tap" type="string">Whether tap-to-click is enabled. One of: `enabled`, `disabled`.</ResponseField>
+    <ResponseField name="tap_button_map" type="string">Finger-to-button mapping for tapping. One of: `lmr`, `lrm`.</ResponseField>
+    <ResponseField name="tap_drag" type="string">Whether tap-and-drag is enabled. One of: `enabled`, `disabled`.</ResponseField>
+    <ResponseField name="tap_drag_lock" type="string">Whether drag-lock is enabled. One of: `enabled`, `disabled`, `enabled_sticky`.</ResponseField>
+    <ResponseField name="accel_speed" type="double">Pointer acceleration value.</ResponseField>
+    <ResponseField name="accel_profile" type="string">Acceleration profile. One of: `none`, `flat`, `adaptive`.</ResponseField>
+    <ResponseField name="natural_scroll" type="string">Whether natural scrolling is enabled. One of: `enabled`, `disabled`.</ResponseField>
+    <ResponseField name="left_handed" type="string">Whether left-handed mode is enabled. One of: `enabled`, `disabled`.</ResponseField>
+    <ResponseField name="click_method" type="string">Click method. One of: `none`, `button_areas`, `clickfinger`.</ResponseField>
+    <ResponseField name="click_button_map" type="string">Finger-to-button mapping for clickfinger. One of: `lmr`, `lrm`.</ResponseField>
+    <ResponseField name="middle_emulation" type="string">Whether middle-click emulation is enabled. One of: `enabled`, `disabled`.</ResponseField>
+    <ResponseField name="scroll_method" type="string">Scroll method. One of: `none`, `two_finger`, `edge`, `on_button_down`.</ResponseField>
+    <ResponseField name="scroll_button" type="integer">The button used when `scroll_method` is `on_button_down`, given as an input event code.</ResponseField>
+    <ResponseField name="scroll_button_lock" type="string">Whether scroll button lock is enabled. One of: `enabled`, `disabled`.</ResponseField>
+    <ResponseField name="dwt" type="string">Whether disable-while-typing is enabled. One of: `enabled`, `disabled`.</ResponseField>
+    <ResponseField name="dwtp" type="string">Whether disable-while-trackpointing is enabled. One of: `enabled`, `disabled`.</ResponseField>
+    <ResponseField name="calibration_matrix" type="array">An array of 6 floats representing the calibration matrix for absolute devices such as touchscreens.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+```json Example reply
+[
+  {
+    "identifier": "1:1:AT_Translated_Set_2_keyboard",
+    "name": "AT Translated Set 2 keyboard",
+    "vendor": 1,
+    "product": 1,
+    "type": "keyboard",
+    "xkb_active_layout_name": "English (US)",
+    "libinput": {
+      "send_events": "enabled"
+    }
+  },
+  {
+    "identifier": "1267:5:Elan_Touchpad",
+    "name": "Elan Touchpad",
+    "vendor": 1267,
+    "product": 5,
+    "type": "pointer",
+    "libinput": {
+      "send_events": "enabled",
+      "tap": "enabled",
+      "tap_button_map": "lmr",
+      "tap_drag": "enabled",
+      "tap_drag_lock": "disabled",
+      "accel_speed": 0.0,
+      "accel_profile": "none",
+      "natural_scroll": "disabled",
+      "left_handed": "disabled",
+      "click_method": "button_areas",
+      "middle_emulation": "disabled",
+      "scroll_method": "edge",
+      "dwt": "enabled",
+      "dwtp": "enabled"
+    }
+  }
+]
+```
+
+## 101. GET_SEATS
+
+Retrieves the list of seats currently configured.
+
+**Request:** No payload.
+
+**Reply:** An array of seat objects. There is always at least one seat.
+
+<ResponseField name="name" type="string" required>
+  The unique name for the seat, for example `seat0`.
+</ResponseField>
+
+<ResponseField name="capabilities" type="integer" required>
+  The number of capabilities the seat has.
+</ResponseField>
+
+<ResponseField name="focus" type="integer" required>
+  The ID of the node currently focused by the seat, or `0` when the seat focus is on a surface layer or an XWayland unmanaged surface.
+</ResponseField>
+
+<ResponseField name="devices" type="array" required>
+  Array of input device objects attached to this seat. Each object has the same structure as the objects returned by `GET_INPUTS`.
+</ResponseField>
+
+```json Example reply
+[
+  {
+    "name": "seat0",
+    "capabilities": 3,
+    "focus": 7,
+    "devices": [
+      {
+        "identifier": "1:1:AT_Translated_Set_2_keyboard",
+        "name": "AT Translated Set 2 keyboard",
+        "vendor": 1,
+        "product": 1,
+        "type": "keyboard",
+        "xkb_active_layout_name": "English (US)",
+        "libinput": {
+          "send_events": "enabled"
+        }
+      }
+    ]
+  }
+]
+```

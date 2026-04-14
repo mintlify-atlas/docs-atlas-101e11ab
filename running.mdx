@@ -1,0 +1,84 @@
+---
+title: "Start and configure Sway from a TTY or display manager"
+description: "Launch sway from a TTY or a Wayland-compatible display manager, with options to specify a config file, validate it, or enable debug logging."
+---
+
+Sway can be started from a virtual terminal (TTY) or from a Wayland-compatible login manager. This page covers the launch methods, available command-line options, and the config file locations sway searches on startup.
+
+## Synopsis
+
+```bash
+sway [options...] [command]
+```
+
+When called without arguments, sway starts a new compositor session. When called with a `command`, sway sends that command to the running instance instead.
+
+## Starting sway
+
+### From a TTY
+
+Log in to a TTY and run:
+
+```bash
+sway
+```
+
+Sway will take over the terminal and start the compositor session. When you exit sway, you return to the TTY.
+
+### From a display manager
+
+Sway installs a `sway.desktop` session file to the Wayland sessions directory during installation. Select **Sway** from your display manager's session list and log in as usual.
+
+## Command-line options
+
+| Option | Description |
+|---|---|
+| `-h`, `--help` | Show help message and quit. |
+| `-c`, `--config <config>` | Specify a config file to use. |
+| `-C`, `--validate` | Check the validity of the config file, then exit. |
+| `-d`, `--debug` | Enable full logging, including debug information. |
+| `-v`, `--version` | Show the version number and quit. |
+| `-V`, `--verbose` | Enable more verbose logging. |
+| `--get-socketpath` | Print the IPC socket path, then exit. |
+
+<Tip>
+Run `sway -C` before restarting sway to catch syntax errors in your config. A config error after restart would leave you without a working compositor.
+</Tip>
+
+## Config file search order
+
+If you do not specify a config file with `-c`, sway searches the following locations in order and uses the first one it finds:
+
+1. `~/.sway/config`
+2. `$XDG_CONFIG_HOME/sway/config` — recommended location
+3. `~/.i3/config`
+4. `$XDG_CONFIG_HOME/i3/config`
+5. `/etc/sway/config`
+6. `/etc/i3/config`
+
+If `$XDG_CONFIG_HOME` is not set, it defaults to `~/.config`. The recommended default config is installed to `/etc/sway/config` — copy it to `~/.config/sway/config` to start customizing:
+
+```bash
+mkdir -p ~/.config/sway
+cp /etc/sway/config ~/.config/sway/config
+```
+
+Sway raises an error and exits if no config file is found in any of the above locations.
+
+## Sending IPC commands
+
+<Note>
+You can send commands to a running sway session in two ways: run `sway <command>` from a terminal, or use `swaymsg <command>`. The `swaymsg` tool is generally preferred because it is purpose-built for IPC and provides cleaner output.
+</Note>
+
+For example, to reload the config without restarting:
+
+```bash
+swaymsg reload
+```
+
+The IPC socket path is stored in the `SWAYSOCK` environment variable. You can print it with:
+
+```bash
+sway --get-socketpath
+```

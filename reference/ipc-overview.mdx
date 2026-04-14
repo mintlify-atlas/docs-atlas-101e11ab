@@ -1,0 +1,138 @@
+---
+title: "Sway IPC protocol overview: socket, framing, and usage"
+description: "Learn how the sway IPC UNIX socket works, its binary message format, and how to use swaymsg to send commands and subscribe to events."
+---
+
+The sway IPC protocol lets external programs communicate with a running sway session over a UNIX socket. You can use it to run commands, query compositor state, and receive real-time notifications when workspaces or windows change — all from scripts or third-party tools.
+
+## Connecting to the socket
+
+Sway exposes a UNIX domain socket whose path is stored in two environment variables:
+
+- `$SWAYSOCK` — the primary variable set by sway
+- `$I3SOCK` — populated for backwards compatibility with i3 tooling
+
+You can also retrieve the path at any time by running:
+
+```bash
+sway --get-socketpath
+```
+
+Any process with access to the socket can open a connection, send messages, and read replies using the binary format described below.
+
+## Message and reply format
+
+Every message and every reply shares the same binary frame structure:
+
+```text
+<magic-string> <payload-length> <payload-type> <payload>
+```
+
+| Field | Size | Value |
+|---|---|---|
+| `magic-string` | 6 bytes | `i3-ipc` (ASCII, for i3 compatibility) |
+| `payload-length` | 32-bit integer | Length of the payload in bytes, native byte order |
+| `payload-type` | 32-bit integer | Message or event type number, native byte order |
+| `payload` | variable | UTF-8 JSON data |
+
+<Note>
+Both `payload-length` and `payload-type` use **native byte order**, not network byte order. Always use the host's byte order when constructing or parsing frames.
+</Note>
+
+### Hexdump example
+
+Sending the `exit` command (type `0`, payload `exit`) produces the following bytes on the wire:
+
+```text
+00000000 | 69 33 2d 69 70 63 04 00 00 00 00 00 00 00 65 78 |i3-ipc........ex|
+00000010 | 69 74                                           |it              |
+```
+
+The first 6 bytes are the ASCII string `i3-ipc`. The next 4 bytes (`04 00 00 00`) encode the payload length of 4 as a little-endian 32-bit integer. The following 4 bytes (`00 00 00 00`) encode the message type `0` (RUN_COMMAND). The final 4 bytes are the ASCII payload `exit`.
+
+Reply payloads are always valid serialized JSON.
+
+## Using swaymsg
+
+`swaymsg` is the standard command-line client for the IPC socket. It handles frame construction and parsing so you can interact with sway from shell scripts without implementing the binary protocol yourself.
+
+```bash
+swaymsg [options...] [message]
+```
+
+Common usage patterns:
+
+<CodeGroup>
+
+```bash Send a command
+swaymsg workspace number 2
+```
+
+```bash Query state
+swaymsg -t get_workspaces
+```
+
+```bash Subscribe to events
+swaymsg -t subscribe '["workspace", "window"]'
+```
+
+```bash Monitor events continuously
+swaymsg --monitor -t subscribe '["workspace"]'
+```
+
+</CodeGroup>
+
+See the [swaymsg reference](/tools/swaymsg) for the full list of flags and message types.
+
+## Message types
+
+The following message types are supported. Send a type number in the `payload-type` field of the frame, or pass the equivalent name to `swaymsg -t`.
+
+| Type | Name | Purpose |
+|---|---|---|
+| `0` | `RUN_COMMAND` | Parse and run the payload as sway commands |
+| `1` | `GET_WORKSPACES` | Get the list of current workspaces |
+| `2` | `SUBSCRIBE` | Subscribe this connection to a set of events |
+| `3` | `GET_OUTPUTS` | Get the list of current outputs |
+| `4` | `GET_TREE` | Get the full node layout tree |
+| `5` | `GET_MARKS` | Get all currently set mark names |
+| `6` | `GET_BAR_CONFIG` | Get bar IDs (no payload) or a bar config (bar ID as payload) |
+| `7` | `GET_VERSION` | Get the version of the running sway process |
+| `8` | `GET_BINDING_MODES` | Get the list of configured binding mode names |
+| `9` | `GET_CONFIG` | Return the config that was last loaded |
+| `10` | `SEND_TICK` | Send a tick event to all subscribed clients |
+| `11` | `SYNC` | i3 compatibility stub — always returns failure |
+| `12` | `GET_BINDING_STATE` | Get the currently active binding mode name |
+| `100` | `GET_INPUTS` | Get the list of available input devices |
+| `101` | `GET_SEATS` | Get the list of configured seats |
+
+For request and response details for every type, see the [IPC message types reference](/reference/ipc-messages).
+
+## Event types
+
+After subscribing with a `SUBSCRIBE` message, sway pushes event frames to your connection. The `payload-type` field in an event frame has the high bit set to distinguish it from reply frames.
+
+| Type | Name | Description |
+|---|---|---|
+| `0x80000000` | `workspace` | A workspace was created, destroyed, focused, moved, renamed, or made urgent |
+| `0x80000001` | `output` | An output was added, removed, or reconfigured |
+| `0x80000002` | `mode` | The active binding mode changed |
+| `0x80000003` | `window` | A window was created, closed, focused, moved, or otherwise changed |
+| `0x80000004` | `barconfig_update` | A bar configuration changed |
+| `0x80000005` | `binding` | A configured binding was executed |
+| `0x80000006` | `shutdown` | The IPC is shutting down because sway is exiting |
+| `0x80000007` | `tick` | A `SEND_TICK` message was received, or a new tick subscription was made |
+| `0x80000014` | `bar_state_update` | A bar's visibility changed because a modifier key was pressed |
+| `0x80000015` | `input` | An input device was added, removed, or reconfigured |
+
+For the payload schema of every event, see the [IPC event types reference](/reference/ipc-events).
+
+## Quick example: subscribing to events
+
+The following command subscribes to workspace and window events and prints each event as it arrives:
+
+```bash
+swaymsg --monitor -t subscribe '["workspace", "window"]'
+```
+
+Press `Ctrl+C` to stop monitoring. If an invalid event name is given, swaymsg exits immediately with a non-zero status.

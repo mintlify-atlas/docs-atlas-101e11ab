@@ -1,0 +1,235 @@
+---
+title: "swaynag: show warning and error message dialogs"
+description: "Use swaynag to show warning and error messages with action buttons in your Sway session, including exit confirmations and custom alerts."
+---
+
+`swaynag` displays a bar at the top or bottom of the screen containing a message and one or more action buttons. Sway's default config uses it for the exit confirmation prompt. You can invoke it from keybindings, scripts, or the terminal whenever you need to present a choice to the user.
+
+## Synopsis
+
+```bash
+swaynag [options...]
+```
+
+## Usage example
+
+The default Sway config shows the canonical use of swaynag — an exit confirmation dialog triggered by a keybinding:
+
+```bash ~/.config/sway/config
+# Exit sway (logs you out of your Wayland session)
+bindsym $mod+Shift+e exec swaynag \
+    -t warning \
+    -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' \
+    -B 'Yes, exit sway' 'swaymsg exit'
+```
+
+## Options
+
+### Message and type
+
+<AccordionGroup>
+  <Accordion title="-m, --message &lt;msg&gt;">
+    Set the main message text displayed in the bar.
+  </Accordion>
+  <Accordion title="-t, --type &lt;type&gt;">
+    Set the message type. Two types exist by default: `error` and `warning`. Custom types can be defined in the config file. Both defaults can be overridden in the config file.
+  </Accordion>
+  <Accordion title="-l, --detailed-message">
+    Read a detailed message from stdin. A button to toggle the detail area is added automatically. Details are shown in a scrollable, multi-line text area.
+  </Accordion>
+  <Accordion title="-L, --detailed-button &lt;text&gt;">
+    Set the label for the button that toggles the detail area. Has no effect when there is no detailed message. Default is `Toggle details`.
+  </Accordion>
+  <Accordion title="-s, --dismiss-button &lt;text&gt;">
+    Set the label for the dismiss button. Default is `X`.
+  </Accordion>
+</AccordionGroup>
+
+### Buttons
+
+<AccordionGroup>
+  <Accordion title="-b, --button &lt;text&gt; &lt;action&gt;">
+    Add a button labelled `text` that runs `action` when pressed. If `$TERMINAL` is set, the action runs inside the terminal; otherwise it runs directly. Can be specified multiple times.
+  </Accordion>
+  <Accordion title="-B, --button-no-terminal &lt;text&gt; &lt;action&gt;">
+    Like `--button`, but always runs `action` directly regardless of `$TERMINAL`. Can be specified multiple times.
+  </Accordion>
+  <Accordion title="-z, --button-dismiss &lt;text&gt; &lt;action&gt;">
+    Add a button that runs `action` and then dismisses swaynag. Uses `$TERMINAL` when available. Can be specified multiple times.
+  </Accordion>
+  <Accordion title="-Z, --button-dismiss-no-terminal &lt;text&gt; &lt;action&gt;">
+    Like `--button-dismiss`, but always runs `action` directly. Can be specified multiple times.
+  </Accordion>
+</AccordionGroup>
+
+### Placement
+
+<AccordionGroup>
+  <Accordion title="-e, --edge top|bottom">
+    Set which edge of the screen the bar appears on.
+  </Accordion>
+  <Accordion title="-y, --layer overlay|top|bottom|background">
+    Set the Wayland layer for the swaynag surface.
+  </Accordion>
+  <Accordion title="-o, --output &lt;output&gt;">
+    Set the output (monitor) to display swaynag on. Use the name of an `xdg_output`.
+  </Accordion>
+</AccordionGroup>
+
+### Miscellaneous
+
+<AccordionGroup>
+  <Accordion title="-f, --font &lt;font&gt;">
+    Set the font to use.
+  </Accordion>
+  <Accordion title="-c, --config &lt;path&gt;">
+    Path to a config file. By default, swaynag checks:
+
+    1. `$HOME/.swaynag/config`
+    2. `$XDG_CONFIG_HOME/swaynag/config`
+    3. `SYSCONFDIR/swaynag/config`
+  </Accordion>
+  <Accordion title="-d, --debug">
+    Enable debug logging.
+  </Accordion>
+  <Accordion title="-h, --help">
+    Show the help message and quit.
+  </Accordion>
+  <Accordion title="-v, --version">
+    Show the version number and quit.
+  </Accordion>
+</AccordionGroup>
+
+## Appearance options
+
+All color values are hex strings in `RRGGBB` or `RRGGBBAA` format (without a leading `#`).
+
+<Tabs>
+  <Tab title="Colors">
+    | Option | Description |
+    |--------|-------------|
+    | `--background` | Background color of the bar |
+    | `--border` | Color of button borders |
+    | `--border-bottom` | Color of the bottom border line |
+    | `--button-background` | Background color for buttons |
+    | `--text` | Text color |
+    | `--button-text` | Button text color |
+    | `--details-background` | Background color for the details area |
+  </Tab>
+  <Tab title="Sizing">
+    | Option | Description |
+    |--------|-------------|
+    | `--border-bottom-size <size>` | Thickness of the bottom border |
+    | `--message-padding <padding>` | Padding around the message text |
+    | `--details-border-size <size>` | Thickness of the details area border |
+    | `--button-border-size <size>` | Thickness of button borders |
+    | `--button-gap <gap>` | Gap between buttons |
+    | `--button-dismiss-gap <gap>` | Gap between the dismiss button and other buttons |
+    | `--button-margin-right <margin>` | Margin from the dismiss button to the right edge |
+    | `--button-padding <padding>` | Padding inside buttons around the text |
+  </Tab>
+</Tabs>
+
+## Config file
+
+The config file lets you set default option values and define custom message types.
+
+**Default locations** (checked in order):
+
+1. `$HOME/.swaynag/config`
+2. `$XDG_CONFIG_HOME/swaynag/config`
+3. `SYSCONFDIR/swaynag/config`
+
+### Format
+
+At the top of the file, set global defaults using `long-option=value` (no leading dashes, equals sign required). These act as fallback values when the matching flag is not passed on the command line.
+
+Below the global defaults, define custom types using INI-style section headers:
+
+```ini ~/.swaynag/config
+[name-of-type]
+option=value
+```
+
+<Note>
+  The `--config` and `--debug` flags cannot be set inside the config file. All other flags are valid config file options.
+</Note>
+
+### Config file options
+
+The following options can be set as global defaults or overridden per type:
+
+<Tabs>
+  <Tab title="Colors">
+    | Key | Description |
+    |-----|-------------|
+    | `background` | Background color for swaynag |
+    | `border` | Color for button borders |
+    | `border-bottom` | Color of the bottom border line |
+    | `button-background` | Background color for buttons |
+    | `text` | Text color |
+    | `button-text` | Button text color |
+    | `details-background` | Background color for the details area |
+  </Tab>
+  <Tab title="Sizing">
+    | Key | Description |
+    |-----|-------------|
+    | `border-bottom-size` | Thickness of the bottom border |
+    | `message-padding` | Padding around the message text |
+    | `details-border-size` | Thickness of the details area border |
+    | `button-border-size` | Thickness of button borders |
+    | `button-gap` | Gap between buttons |
+    | `button-dismiss-gap` | Gap between the dismiss button and other buttons |
+    | `button-margin-right` | Margin from dismiss button to the right edge |
+    | `button-padding` | Padding inside button text |
+  </Tab>
+  <Tab title="Per-type defaults">
+    These can be set globally or per type:
+
+    | Key | Values |
+    |-----|--------|
+    | `edge` | `top` or `bottom` |
+    | `layer` | `overlay`, `top`, `bottom`, or `background` |
+    | `font` | Font string |
+    | `output` | `xdg_output` name |
+  </Tab>
+</Tabs>
+
+### Example config file
+
+```ini ~/.swaynag/config
+font=Monospace 12
+edge=bottom
+
+[green]
+edge=top
+background=00AA00
+border=006600
+border-bottom=004400
+text=FFFFFF
+button-background=00CC00
+message-padding=10
+```
+
+<Steps>
+  <Step title="Create the config directory">
+    ```bash
+    mkdir -p ~/.swaynag
+```
+  </Step>
+  <Step title="Write your config file">
+    Set a default font and edge, then define any custom types:
+
+    ```ini ~/.swaynag/config
+    font=Sans 11
+    edge=top
+    ```
+  </Step>
+  <Step title="Test your custom type">
+    Invoke swaynag using your custom type name:
+
+    ```bash
+    swaynag -t green -m 'Operation complete'
+    ```
+  </Step>
+</Steps>

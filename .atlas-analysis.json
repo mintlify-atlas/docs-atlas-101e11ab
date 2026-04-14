@@ -1,0 +1,105 @@
+{
+  "projectType": "general",
+  "projectName": "Sway",
+  "projectDescription": "An i3-compatible tiling Wayland compositor that allows users to manage windows using keyboard-driven commands and a declarative configuration file.",
+  "theme": "aspen",
+  "primaryColor": "#c7833a",
+  "lightColor": "#66741a",
+  "darkColor": "#c3aba7",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Guide",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "running"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/overview",
+              "configuration/keybindings",
+              "configuration/workspaces",
+              "configuration/appearance"
+            ]
+          },
+          {
+            "group": "Input & Output",
+            "pages": [
+              "configuration/input",
+              "configuration/output"
+            ]
+          },
+          {
+            "group": "Tools",
+            "pages": [
+              "tools/swaymsg",
+              "tools/swaybar",
+              "tools/swaynag"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Reference",
+        "groups": [
+          {
+            "group": "Command Reference",
+            "pages": [
+              "reference/commands",
+              "reference/criteria",
+              "reference/input-commands",
+              "reference/output-commands",
+              "reference/bar-commands"
+            ]
+          },
+          {
+            "group": "IPC Protocol",
+            "pages": [
+              "reference/ipc-overview",
+              "reference/ipc-messages",
+              "reference/ipc-events"
+            ]
+          },
+          {
+            "group": "Environment",
+            "pages": [
+              "reference/environment-variables",
+              "reference/xwayland"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "i3-compatible configuration and keybindings for seamless migration from i3wm",
+    "Native Wayland compositor built on wlroots",
+    "Tiling, stacking, and tabbed window layouts",
+    "Multi-monitor support with per-output configuration",
+    "IPC socket protocol for scripting and third-party integrations",
+    "Input device configuration via libinput (keyboard, touchpad, tablet)",
+    "Built-in status bar (swaybar) with i3bar JSON protocol support",
+    "XWayland support for running X11 applications",
+    "Gesture support for touchpad and touchscreen",
+    "Scratchpad for temporary window storage"
+  ],
+  "publicApiSurface": [
+    "sway(1) - main compositor binary",
+    "swaymsg(1) - IPC client for sending commands",
+    "swaybar(1) - status bar",
+    "swaynag(1) - notification/warning dialog",
+    "sway(5) - configuration file format",
+    "sway-input(5) - input device configuration",
+    "sway-output(5) - output/display configuration",
+    "sway-bar(5) - bar configuration",
+    "sway-ipc(7) - IPC protocol specification",
+    "IPC: RUN_COMMAND, GET_WORKSPACES, GET_OUTPUTS, GET_TREE, GET_MARKS, GET_BAR_CONFIG, GET_VERSION, GET_BINDING_MODES, GET_CONFIG, SEND_TICK, GET_INPUTS, GET_SEATS",
+    "IPC Events: workspace, output, mode, window, barconfig_update, binding, shutdown, tick, bar_state_update, input"
+  ]
+}

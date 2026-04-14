@@ -1,0 +1,345 @@
+---
+title: "Customizing sway's appearance: borders, fonts, colors"
+description: "Configure fonts, window borders, title bar colors, gaps between windows, and per-window opacity to personalize how sway looks on your desktop."
+---
+
+Sway provides a set of configuration commands to control the visual appearance of your desktop: the title bar font, border styles and thickness, the color of every border state, inner and outer gaps between windows, and per-window opacity. All of these are set in your sway config file and take effect immediately on reload for new windows.
+
+## Font
+
+The `font` command sets the Pango font used for title bars across all windows:
+
+```bash
+font [pango:]<font>
+```
+
+Specify the font as a Pango font description — family name followed by optional style and size. Prefix with `pango:` to enable Pango markup in title bar text (bold, italic, color):
+
+```bash
+# Plain monospace at 10pt (default)
+font monospace 10
+
+# Enable Pango markup support
+font pango:monospace 10
+
+# A specific font at a larger size
+font pango:JetBrains Mono 11
+
+# Bold variant
+font pango:DejaVu Sans Bold 10
+```
+
+<Note>
+Pango markup in `title_format` (e.g. `<b>%title</b>`) only renders when the font is declared with the `pango:` prefix.
+</Note>
+
+## Window borders
+
+### Default border style
+
+Set the border style applied to newly created tiled or floating windows:
+
+```bash
+default_border normal|none|pixel [<n>]
+default_floating_border normal|none|pixel [<n>]
+```
+
+| Style | Effect |
+|---|---|
+| `normal` | Border of thickness `n` pixels plus a title bar. Default `n` is 2. |
+| `pixel` | Border of thickness `n` pixels, no title bar. |
+| `none` | No border and no title bar. |
+| `csd` | Client-side decorations — the application draws its own decorations. |
+
+```bash
+# Tiled windows: 2px border with title bar (default)
+default_border normal 2
+
+# Tiled windows: thin border, no title bar
+default_border pixel 1
+
+# Floating windows: no border
+default_floating_border none
+```
+
+<Warning>
+`default_border` only applies to **newly** created windows. Reloading the config does not change the borders of existing windows.
+</Warning>
+
+Change the border of the currently focused window at runtime:
+
+```bash
+border none|normal|csd|pixel [<n>]
+border toggle   # Cycle through available border styles
+```
+
+### Hiding edge borders
+
+Hide borders that touch the screen edge with `hide_edge_borders`:
+
+```bash
+hide_edge_borders [--i3] none|vertical|horizontal|both|smart|smart_no_gaps
+```
+
+| Value | Effect |
+|---|---|
+| `none` | No edge borders are hidden (default) |
+| `vertical` | Hide left and right screen-edge borders |
+| `horizontal` | Hide top and bottom screen-edge borders |
+| `both` | Hide all screen-edge borders |
+| `smart` | Hide borders when only one window is on the workspace |
+| `smart_no_gaps` | Same as `smart` but only when gaps are also zero |
+
+The `--i3` flag additionally hides title bars on tabbed/stacked containers with a single child, matching i3's behavior.
+
+### Smart borders
+
+`smart_borders` controls border visibility based on how many windows are on the workspace:
+
+```bash
+smart_borders on|no_gaps|off
+```
+
+| Value | Effect |
+|---|---|
+| `on` | Borders only shown when more than one visible child is on the workspace |
+| `no_gaps` | Borders only shown when more than one visible child **and** gaps are zero |
+| `off` | Borders always shown according to `default_border` (default) |
+
+<Note>
+`hide_edge_borders smart` and `hide_edge_borders smart_no_gaps` are shorthand equivalents for setting both `smart_borders` and `hide_edge_borders none` together.
+</Note>
+
+## Gaps
+
+Gaps add space between windows (inner) and between windows and the screen edges (outer). All values are in pixels.
+
+### Global gap defaults
+
+```bash
+gaps inner <amount>
+gaps outer <amount>
+gaps horizontal <amount>   # Left and right outer gaps
+gaps vertical <amount>     # Top and bottom outer gaps
+gaps top <amount>
+gaps right <amount>
+gaps bottom <amount>
+gaps left <amount>
+```
+
+```bash
+# 10px between all windows, 5px around the workspace
+gaps inner 10
+gaps outer 5
+
+# Asymmetric outer gaps
+gaps top 20
+gaps bottom 0
+gaps horizontal 10
+```
+
+<Tip>
+Outer gaps are in addition to inner gaps. To reduce visual space at the edges, you can set `gaps outer` to a negative value.
+</Tip>
+
+### Per-workspace gaps
+
+Set gaps for a specific workspace at creation time:
+
+```bash
+workspace <name> gaps inner|outer|horizontal|vertical|top|right|bottom|left <amount>
+```
+
+```bash
+workspace 1 gaps inner 0
+workspace "coding" gaps inner 5
+workspace "coding" gaps outer 10
+```
+
+### Adjusting gaps at runtime
+
+```bash
+gaps inner|outer|... all|current set|plus|minus|toggle <amount>
+```
+
+```bash
+# Increase inner gaps on the current workspace by 5px
+gaps inner current plus 5
+
+# Set outer gaps for all workspaces to 0
+gaps outer all set 0
+```
+
+### Smart gaps
+
+`smart_gaps` disables gaps when only one window occupies the workspace:
+
+```bash
+smart_gaps on|off|toggle|inverse_outer
+```
+
+| Value | Effect |
+|---|---|
+| `on` | Gaps enabled only when more than one child is on the workspace |
+| `inverse_outer` | Outer gaps only when exactly one child is on the workspace |
+| `off` | Gaps always applied (default) |
+
+## Title bar
+
+### Title alignment
+
+```bash
+title_align left|center|right
+```
+
+When `show_marks` is enabled and alignment is `right`, marks are shown on the left side instead.
+
+### Title bar border and padding
+
+```bash
+titlebar_border_thickness <thickness>
+titlebar_padding <horizontal> [<vertical>]
+```
+
+`titlebar_padding` controls the space around the title text. If `<vertical>` is omitted it equals `<horizontal>`. Both horizontal and vertical padding values must be greater than `titlebar_border_thickness`.
+
+```bash
+titlebar_border_thickness 1
+titlebar_padding 8 4
+```
+
+## Window colors
+
+`client.*` commands configure the border and title bar colors for each window focus state. Each class takes up to five color values:
+
+```bash
+client.<class> <border> <background> <text> [<indicator> [<child_border>]]
+```
+
+| Field | Meaning |
+|---|---|
+| `border` | Border surrounding the title bar |
+| `background` | Title bar background |
+| `text` | Title bar text color |
+| `indicator` | Where new windows will open (e.g. the right edge for a right split) |
+| `child_border` | Border around the window content itself |
+
+Colors are hex: `#RRGGBB` or `#RRGGBBAA`.
+
+### Available classes
+
+| Class | Description |
+|---|---|
+| `client.focused` | The window that has keyboard focus |
+| `client.focused_inactive` | Most recently focused window in an unfocused container |
+| `client.focused_tab_title` | Tab/stack title that is an ancestor of the focused container |
+| `client.unfocused` | Any window without focus |
+| `client.urgent` | Window with an urgency hint (Xwayland only) |
+
+### Default colors
+
+| Class | border | background | text | indicator | child_border |
+|---|---|---|---|---|---|
+| `focused` | `#4c7899` | `#285577` | `#ffffff` | `#2e9ef4` | `#285577` |
+| `focused_inactive` | `#333333` | `#5f676a` | `#ffffff` | `#484e50` | `#5f676a` |
+| `focused_tab_title` | `#333333` | `#5f676a` | `#ffffff` | n/a | n/a |
+| `unfocused` | `#333333` | `#222222` | `#888888` | `#292d2e` | `#222222` |
+| `urgent` | `#2f343a` | `#900000` | `#ffffff` | `#900000` | `#900000` |
+
+### Example color configuration
+
+```bash
+# Dark theme
+client.focused          #4c7899 #285577 #ffffff #2e9ef4 #285577
+client.focused_inactive #333333 #5f676a #ffffff #484e50 #5f676a
+client.unfocused        #333333 #222222 #888888 #292d2e #222222
+client.urgent           #2f343a #900000 #ffffff #900000 #900000
+```
+
+## Marks
+
+Marks are arbitrary labels attached to windows that you can use to focus them by name:
+
+```bash
+show_marks yes|no
+```
+
+When `show_marks` is `yes` (the default), mark names are displayed in the window's border. Marks starting with an underscore are always hidden even when `show_marks yes` is set.
+
+```bash
+# Assign a mark
+mark --add irc
+
+# Jump to a marked window
+[con_mark="irc"] focus
+
+# Remove a specific mark
+unmark irc
+
+# Remove all marks
+unmark
+```
+
+## Window opacity
+
+Adjust the transparency of any window between fully transparent (`0`) and fully opaque (`1`):
+
+```bash
+opacity [set|plus|minus] <value>
+```
+
+```bash
+# Set a terminal to 90% opaque
+for_window [app_id="foot"] opacity 0.9
+
+# Reduce opacity of the focused window by 10%
+opacity minus 0.1
+```
+
+## Complete appearance example
+
+```bash
+# Font
+font pango:monospace 10
+
+# Borders
+default_border pixel 2
+default_floating_border normal 2
+smart_borders on
+
+# Gaps
+gaps inner 8
+gaps outer 4
+smart_gaps on
+
+# Title bar
+title_align left
+titlebar_border_thickness 1
+titlebar_padding 6 4
+
+# Colors
+client.focused          #4c7899 #285577 #ffffff #2e9ef4 #285577
+client.focused_inactive #333333 #5f676a #ffffff #484e50 #5f676a
+client.unfocused        #333333 #222222 #888888 #292d2e #222222
+client.urgent           #2f343a #900000 #ffffff #900000 #900000
+
+# Marks
+show_marks yes
+```
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="Key bindings" icon="keyboard" href="/configuration/keybindings">
+    Bind keys to border, layout, and fullscreen commands
+  </Card>
+  <Card title="Workspaces and window management" icon="table-cells" href="/configuration/workspaces">
+    Layout modes, splits, and floating windows
+  </Card>
+  <Card title="Output configuration" icon="display" href="/configuration/output">
+    Wallpapers, resolution, scaling, and display arrangement
+  </Card>
+  <Card title="Config overview" icon="file" href="/configuration/overview">
+    Config file format, variables, and include directive
+  </Card>
+</CardGroup>

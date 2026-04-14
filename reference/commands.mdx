@@ -1,0 +1,1140 @@
+---
+title: "Sway configuration and runtime command reference"
+description: "Complete reference for all sway configuration and runtime commands, organized by availability: config-only, runtime-only, and config-or-runtime."
+---
+
+Sway commands configure the compositor at startup via the config file and can also be sent at runtime through `swaymsg` or key bindings. This page documents every general command from `sway(5)`. For input, output, and bar commands, see the dedicated reference pages.
+
+<Note>
+  Commands are separated by `,` or `;`. Criteria is retained across commands
+  separated by `,` but is reset for commands separated by `;`. Optional
+  arguments are shown in `[...]` and required values in `<...>`. A `|`
+  separates mutually exclusive choices.
+</Note>
+
+## Config-only commands
+
+These commands may only be used in the configuration file.
+
+<AccordionGroup>
+  <Accordion title="bar">
+    ```text
+    bar [<bar-id>] <bar-subcommands...>
+    ```
+
+    Configures a swaybar instance. All bar configuration is done through bar subcommands — see [bar-commands](/reference/bar-commands) for the full reference.
+
+    ```bash title="config"
+    bar {
+        position top
+        status_command while date; do sleep 1; done
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="default_orientation">
+    ```
+    default_orientation horizontal|vertical|auto
+    ```
+
+    Sets the default container layout for tiled containers. `auto` uses the output's dimensions to choose between horizontal and vertical.
+
+    ```bash title="config"
+    default_orientation horizontal
+    ```
+  </Accordion>
+
+  <Accordion title="include">
+    ```text
+    include <paths...>
+    ```
+
+    Includes additional config files from `paths`. Paths may be absolute or relative to the parent config and support shell glob expansion (see `wordexp(3)`). Each file is only included once — subsequent attempts are silently ignored.
+
+    ```bash title="config"
+    include ~/.config/sway/conf.d/*
+    include /etc/sway/config.d/*
+    ```
+  </Accordion>
+
+  <Accordion title="swaybg_command">
+    ```
+    swaybg_command \<command>
+    swaybg_command -
+    ```
+
+    Overrides the background rendering command. Default is `swaybg`. Set to `-` to disable background rendering entirely.
+
+    ```bash title="config"
+    swaybg_command swaybg
+    ```
+  </Accordion>
+
+  <Accordion title="swaynag_command">
+    ```text
+    swaynag_command <command>
+    swaynag_command -
+    ```
+
+    Overrides the notification command. Default is `swaynag`. Additional arguments may be appended. Set to `-` to disable. Place this near the top of your config for best results.
+
+    ```bash title="config"
+    swaynag_command swaynag --font "monospace 10"
+    ```
+  </Accordion>
+
+  <Accordion title="workspace_layout">
+    ```
+    workspace_layout default|stacking|tabbed
+    ```
+
+    Sets the initial container layout for new containers in an empty workspace.
+
+    ```bash title="config"
+    workspace_layout default
+    ```
+  </Accordion>
+
+  <Accordion title="xwayland">
+    ```
+    xwayland enable|disable|force
+    ```
+
+    Controls Xwayland support for running X11 applications.
+
+    | Value | Behavior |
+    |-------|----------|
+    | `enable` | Lazy-loads Xwayland on first client connection |
+    | `disable` | Disables Xwayland entirely |
+    | `force` | Starts Xwayland immediately at sway startup |
+
+    ```bash title="config"
+    xwayland enable
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Runtime-only commands
+
+These commands cannot appear in the config file. Use them with `bindsym` or send them via `swaymsg`.
+
+<AccordionGroup>
+  <Accordion title="border">
+    ```
+    border none|normal|csd|pixel [\<n>]
+    border toggle
+    ```
+
+    Sets the border style for the focused window.
+
+    | Value | Description |
+    |-------|-------------|
+    | `normal` | Border of thickness `n` plus a title bar |
+    | `pixel` | Border without title bar, `n` pixels thick |
+    | `none` | No border |
+    | `csd` | Client-side decorations — the client draws its own decorations |
+    | `toggle` | Cycles through available border styles |
+
+    Default is `normal` with thickness `2`.
+
+    ```bash title="swaymsg"
+    swaymsg border pixel 2
+    ```
+  </Accordion>
+
+  <Accordion title="exit">
+    ```
+    exit
+    ```
+
+    Exits sway and ends the Wayland session.
+
+    ```bash title="config"
+    bindsym $mod+Shift+e exit
+    ```
+  </Accordion>
+
+  <Accordion title="floating">
+    ```
+    floating enable|disable|toggle
+    ```
+
+    Makes the focused window floating, tiled, or toggles between the two states.
+
+    ```bash title="config"
+    bindsym $mod+Shift+space floating toggle
+    ```
+  </Accordion>
+
+  <Accordion title="focus">
+    ```text
+    focus up|right|down|left
+    focus prev|next [sibling]
+    focus child
+    focus parent
+    focus output up|right|down|left
+    focus output <name>
+    focus tiling
+    focus floating
+    focus mode_toggle
+    <criteria> focus
+    ```
+
+    Moves focus between containers, outputs, or layers.
+
+    - `prev`/`next` moves to the previous or next container in the current layout. Use `sibling` to avoid immediately descending into the focused container's children.
+    - `mode_toggle` moves focus between the floating and tiled layers.
+    - With criteria, focuses the first matching container.
+
+    ```bash title="config"
+    bindsym $mod+h focus left
+    bindsym $mod+j focus down
+    bindsym $mod+k focus up
+    bindsym $mod+l focus right
+    ```
+  </Accordion>
+
+  <Accordion title="fullscreen">
+    ```
+    fullscreen [enable|disable|toggle] [global]
+    ```
+
+    Toggles fullscreen for the focused window. Without arguments, acts as `toggle`. With `global`, the window is fullscreen across all outputs.
+
+    ```bash title="config"
+    bindsym $mod+f fullscreen toggle
+    bindsym $mod+Shift+f fullscreen toggle global
+    ```
+  </Accordion>
+
+  <Accordion title="gaps (runtime)">
+    ```text
+    gaps inner|outer|horizontal|vertical|top|right|bottom|left all|current set|plus|minus|toggle <amount>
+    ```
+
+    Adjusts gaps for all workspaces or the current workspace at runtime.
+
+    - `inner` — gaps between windows
+    - `outer` — gaps between windows and screen edges (can be negative)
+    - `horizontal`/`vertical`/`top`/`right`/`bottom`/`left` — per-direction outer gaps
+
+    ```bash title="config"
+    bindsym $mod+equal gaps inner all plus 5
+    bindsym $mod+minus gaps inner all minus 5
+    ```
+  </Accordion>
+
+  <Accordion title="inhibit_idle">
+    ```
+    inhibit_idle focus|fullscreen|open|none|visible
+    ```
+
+    Sets or removes an idle inhibitor for the focused window.
+
+    | Value | Inhibits idle when… |
+    |-------|---------------------|
+    | `focus` | The window is focused by any seat |
+    | `fullscreen` | The window is fullscreen and visible |
+    | `open` | The window is open (until closed) |
+    | `visible` | The window is visible on any output |
+    | `none` | Removes any existing idle inhibitor |
+
+    Commonly used with `for_window` to configure specific applications.
+
+    ```bash title="config"
+    for_window [app_id="mpv"] inhibit_idle fullscreen
+    ```
+  </Accordion>
+
+  <Accordion title="kill">
+    ```
+    kill
+    ```
+
+    Closes the focused container and all of its children.
+
+    ```bash title="config"
+    bindsym $mod+Shift+q kill
+    ```
+  </Accordion>
+
+  <Accordion title="layout">
+    ```
+    layout default|splith|splitv|stacking|tabbed
+    layout toggle [split|all]
+    layout toggle [split|tabbed|stacking|splitv|splith] [split|tabbed|stacking|splitv|splith]...
+    ```
+
+    Sets the layout mode of the focused container. `toggle` cycles through a preset list: by default stacking, tabbed, and the last split layout.
+
+    ```bash title="config"
+    bindsym $mod+e layout toggle split
+    bindsym $mod+s layout stacking
+    bindsym $mod+w layout tabbed
+    ```
+  </Accordion>
+
+  <Accordion title="max_render_time (window)">
+    ```text
+    max_render_time off|<msec>
+    ```
+
+    Controls when the application is told to render this window, as a positive number of milliseconds before the next compositor frame. Lower values reduce perceived input latency. If set too low, the application may not finish rendering in time.
+
+    Set to `off` to tell the application to render immediately after display refresh.
+
+    <Tip>
+      Start at `1` and increment by `1` if frames drop. Requires a per-output
+      `max_render_time` to be configured — see [output-commands](/reference/output-commands).
+    </Tip>
+
+    ```bash title="config"
+    for_window [app_id="wlroots"] max_render_time 3
+    ```
+  </Accordion>
+
+  <Accordion title="allow_tearing (window)">
+    ```
+    allow_tearing yes|no
+    ```
+
+    Allows or disallows screen tearing from immediate page flips for a fullscreen application. When unset, the application's own tearing hints are used.
+
+    Tearing will only occur when also enabled at the output level via `output <name> allow_tearing`.
+
+    ```bash title="config"
+    for_window [app_id="steam_app_*"] allow_tearing yes
+    ```
+  </Accordion>
+
+  <Accordion title="mark / unmark">
+    ```text
+    mark --add|--replace [--toggle] <identifier>
+    unmark [<identifier>]
+    ```
+
+    Assigns an arbitrary label to a window. Each identifier can only be set on one window at a time. Use `--add` to add to existing marks instead of replacing them. Use `--toggle` to remove the mark if it is already set.
+
+    `unmark` without an identifier removes all marks from the window.
+
+    ```bash title="config"
+    bindsym $mod+m mark --replace main
+    bindsym $mod+grave [con_mark="main"] focus
+    ```
+  </Accordion>
+
+  <Accordion title="mode (switch)">
+    ```
+    mode \<mode>
+    ```
+
+    Switches to the specified binding mode. The default mode is `default`. Use in combination with the `mode` config-or-runtime command to define modes with their own keybindings.
+
+    ```bash title="config"
+    bindsym $mod+r mode resize
+    ```
+  </Accordion>
+
+  <Accordion title="move">
+    ```text
+    move left|right|up|down [<px> px]
+    move [absolute] position <pos_x> [px|ppt] <pos_y> [px|ppt]
+    move [absolute] position center
+    move position cursor|mouse|pointer
+    move [container|window] [to] mark <mark>
+    move [--no-auto-back-and-forth] [container|window] [to] workspace [number] <name>
+    move [container|window] [to] workspace prev|next|current
+    move [container|window] [to] workspace prev_on_output|next_on_output
+    move [container|window] [to] workspace back_and_forth
+    move [container|window] [to] output <name-or-id>|current
+    move [container|window] [to] output up|right|down|left
+    move [container|window] [to] scratchpad
+    move workspace [to] output <name-or-id>|current
+    move workspace [to] output up|right|down|left
+    ```
+
+    Moves the focused container to a direction, position, workspace, output, or scratchpad. For floating containers, `px` sets pixel movement (default 10). Pixels are ignored for tiled containers.
+
+    ```bash title="config"
+    bindsym $mod+Shift+h move left
+    bindsym $mod+Shift+2 move container to workspace 2
+    bindsym $mod+Shift+s move scratchpad
+    ```
+  </Accordion>
+
+  <Accordion title="nop">
+    ```
+    nop \<comment>
+    ```
+
+    A no-op command used to override default behavior or document a binding. The comment is ignored but logged for debugging.
+
+    ```bash title="config"
+    bindsym button2 nop
+    ```
+  </Accordion>
+
+  <Accordion title="reload">
+    ```
+    reload
+    ```
+
+    Reloads the sway config file and applies any changes. The config path is determined by the command line argument or the default search path described in `sway(1)`.
+
+    ```bash title="config"
+    bindsym $mod+Shift+c reload
+    ```
+  </Accordion>
+
+  <Accordion title="rename workspace">
+    ```
+    rename workspace [\<old_name>] to \<new_name>
+    ```
+
+    Renames the specified workspace, or the focused workspace if `old_name` is omitted.
+
+    ```bash
+    swaymsg rename workspace to "1: browser"
+    ```
+  </Accordion>
+
+  <Accordion title="resize">
+    ```text
+    resize shrink|grow up|right|down|left|width|height [<amount> [px|ppt]]
+    resize set height <height> [px|ppt]
+    resize set [width] <width> [px|ppt]
+    resize set [width] <width> [px|ppt] [height] <height> [px|ppt]
+    ```
+
+    Resizes the focused container. For floating containers, units default to `px`; for tiled containers, units default to `ppt` (percentage points). Amount defaults to `10`. Setting a dimension to `0` skips resizing on that axis.
+
+    ```bash title="config"
+    mode "resize" {
+        bindsym h resize shrink width 10 px or 10 ppt
+        bindsym l resize grow width 10 px or 10 ppt
+        bindsym Escape mode default
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="scratchpad show">
+    ```
+    scratchpad show
+    ```
+
+    Shows the next window from the scratchpad. Repeated calls cycle through all scratchpad windows. Use `move scratchpad` to send a window to the scratchpad first.
+
+    ```bash title="config"
+    bindsym $mod+minus scratchpad show
+    ```
+  </Accordion>
+
+  <Accordion title="shortcuts_inhibitor">
+    ```
+    shortcuts_inhibitor enable|disable
+    ```
+
+    Enables or disables the ability of clients to inhibit keyboard shortcuts for the focused window (or windows matching criteria). Primarily useful for virtualization and remote desktop software. `disable` also deactivates any active inhibitors.
+
+    ```bash title="config"
+    for_window [app_id="virt-manager"] shortcuts_inhibitor enable
+    ```
+  </Accordion>
+
+  <Accordion title="split / splith / splitv / splitt">
+    ```
+    split vertical|v|horizontal|h|none|n|toggle|t
+    splith
+    splitv
+    splitt
+    ```
+
+    Splits the current container vertically or horizontally. `none` undoes a previous split when the container is the only child. `toggle` splits opposite to the parent container's layout.
+
+    - `splith` — equivalent to `split horizontal`
+    - `splitv` — equivalent to `split vertical`
+    - `splitt` — equivalent to `split toggle`
+
+    ```bash title="config"
+    bindsym $mod+b splith
+    bindsym $mod+v splitv
+    ```
+  </Accordion>
+
+  <Accordion title="sticky">
+    ```
+    sticky enable|disable|toggle
+    ```
+
+    Sticks a floating window to the current output so it appears on all workspaces.
+
+    ```bash title="config"
+    bindsym $mod+Shift+s sticky toggle
+    ```
+  </Accordion>
+
+  <Accordion title="swap">
+    ```
+    swap container with id|con_id|mark \<arg>
+    ```
+
+    Swaps the position, geometry, and fullscreen status of two containers. The first container is selected by focus or criteria; the second by `id` (X11 only), `con_id`, or `mark`.
+
+    ```bash
+    swaymsg '[con_mark="left"] swap container with mark right'
+    ```
+  </Accordion>
+
+  <Accordion title="title_format">
+    ```text
+    title_format <format>
+    ```
+
+    Sets the format for window title bars. Supported placeholders:
+
+    | Placeholder | Value |
+    |-------------|-------|
+    | `%title` | Title supplied by the window |
+    | `%app_id` | Wayland app ID (Wayland windows only) |
+    | `%class` | X11 class name (XWayland only) |
+    | `%instance` | X11 instance (XWayland only) |
+    | `%shell` | Protocol in use (e.g. `xdg_shell`, `xwayland`) |
+    | `%sandbox_engine` | Associated sandbox engine |
+    | `%sandbox_app_id` | App ID from the sandbox engine |
+    | `%sandbox_instance_id` | Instance ID from the sandbox engine |
+
+    Default format is `%title`. Markup requires pango — see `font`.
+
+    ```bash title="config"
+    for_window [title="."] title_format "<b>%title</b> (%app_id)"
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Config-or-runtime commands
+
+These commands work both in the config file and at runtime via `swaymsg` or `bindsym`.
+
+<AccordionGroup>
+  <Accordion title="assign">
+    ```
+    assign \<criteria> [→] [workspace] [number] \<workspace>
+    assign \<criteria> [→] output left|right|up|down|\<name>
+    ```
+
+    Assigns windows matching criteria to a workspace or output. The `→` arrow (U+2192) is optional and cosmetic. Equivalent to using `for_window` with a `move` command.
+
+    ```bash title="config"
+    assign [app_id="firefox"] → workspace 2
+    assign [class="Spotify"] → workspace 9
+    assign [app_id="pavucontrol"] → output HDMI-A-1
+    ```
+  </Accordion>
+
+  <Accordion title="bindsym / bindcode">
+    ```text
+    bindsym [--whole-window] [--border] [--exclude-titlebar] [--release] [--locked]
+            [--to-code] [--input-device=<device>] [--no-warn] [--no-repeat] [--inhibited]
+            [Group<1-4>+]<key combo> <command>
+
+    bindcode [--whole-window] [--border] [--exclude-titlebar] [--release] [--locked]
+             [--input-device=<device>] [--no-warn] [--no-repeat] [--inhibited]
+             [Group<1-4>+]<code> <command>
+    ```
+
+    Binds a key combination to a sway command. `bindsym` uses XKB key names; `bindcode` uses key codes.
+
+    **Flags:**
+
+    | Flag | Effect |
+    |------|--------|
+    | `--release` | Run command on key release instead of press |
+    | `--locked` | Run even when screen is locked |
+    | `--inhibited` | Run even when shortcuts are inhibited by a client |
+    | `--no-repeat` | Do not repeat command while key is held |
+    | `--to-code` | Translate keysyms to keycodes using first configured layout |
+    | `--whole-window` | Mouse binding active over entire window |
+    | `--border` | Mouse binding includes window border |
+    | `--exclude-titlebar` | Mouse binding excludes titlebar |
+    | `--input-device=<device>` | Limit binding to a specific input device |
+    | `--no-warn` | Suppress warnings when overwriting bindings |
+
+    **Modifier names:** `Shift`, `Lock` (Caps Lock), `Control`/`Ctrl`, `Mod1`/`Alt`, `Mod2` (Num Lock), `Mod4`/`Super` (Logo key), `Mod5`/`AltGr`.
+
+    ```bash title="config"
+    set $mod Mod4
+    bindsym $mod+Return exec foot
+    bindsym $mod+Shift+f exec firefox
+    bindsym --release button2 kill
+    ```
+  </Accordion>
+
+  <Accordion title="bindswitch">
+    ```
+    bindswitch [--locked] [--no-warn] [--reload] \<switch>:\<state> \<command>
+    ```
+
+    Binds a hardware switch to a sway command. Supported switches: `lid`, `tablet`, `keypad_slide`. Valid states: `on`, `off`, `toggle`.
+
+    Use `--reload` to also run the binding when the config is reloaded. `toggle` bindings are not executed on reload.
+
+    ```bash title="config"
+    bindswitch lid:on exec swaylock
+    bindswitch tablet:on exec squeekboard
+    ```
+  </Accordion>
+
+  <Accordion title="bindgesture">
+    ```text
+    bindgesture [--exact] [--input-device=<device>] [--no-warn]
+                <gesture>[:<fingers>][:directions] <command>
+    ```
+
+    Binds a touchpad gesture to a command. Supported gestures:
+
+    | Gesture | Fingers | Directions |
+    |---------|---------|------------|
+    | `hold` | 1–5 | none |
+    | `swipe` | 3–5 | `up`, `down`, `left`, `right` |
+    | `pinch` | 2–5 | `up`, `down`, `left`, `right`, `inward`, `outward`, `clockwise`, `counterclockwise` |
+
+    Multiple directions are combined with `+`. `--exact` requires all specified directions to match.
+
+    ```bash title="config"
+    bindgesture swipe:right workspace prev
+    bindgesture swipe:left workspace next
+    bindgesture pinch:inward+up move up
+    ```
+  </Accordion>
+
+  <Accordion title="client.*">
+    ```
+    client.\<class> \<border> \<background> \<text> [\<indicator> [\<child_border>]]
+    client.background \<color>
+    ```
+
+    Configures window border and title bar colors. Colors are hex strings: `#RRGGBB` or `#RRGGBBAA`. `client.background` is ignored (i3 compatibility only).
+
+    **Classes:**
+
+    | Class | Description |
+    |-------|-------------|
+    | `client.focused` | The focused window |
+    | `client.focused_inactive` | Most recently focused window in an unfocused container |
+    | `client.focused_tab_title` | Tab or stack title that is a parent of the focused container |
+    | `client.unfocused` | Windows without focus |
+    | `client.urgent` | Windows with urgency hint (XWayland only) |
+    | `client.placeholder` | Ignored (i3 compatibility) |
+
+    **Color roles:** `border` (border around title bar), `background` (title bar background), `text` (title bar text), `indicator` (new window position indicator), `child_border` (border around window content).
+
+    ```bash title="config"
+    client.focused          #4c7899 #285577 #ffffff #2e9ef4 #285577
+    client.focused_inactive #333333 #5f676a #ffffff #484e50 #5f676a
+    client.unfocused        #333333 #222222 #888888 #292d2e #222222
+    client.urgent           #2f343a #900000 #ffffff #900000 #900000
+    ```
+  </Accordion>
+
+  <Accordion title="default_border / default_floating_border">
+    ```text
+    default_border normal|none|pixel [<n>]
+    default_floating_border normal|none|pixel [<n>]
+    ```
+
+    Sets the default border style for new tiled or floating windows. Config reloads do not affect existing windows.
+
+    `default_floating_border` only applies to windows spawned in floating mode, not windows that become floating afterward.
+
+    ```bash title="config"
+    default_border pixel 2
+    default_floating_border normal 2
+    ```
+  </Accordion>
+
+  <Accordion title="exec / exec_always">
+    ```
+    exec \<shell command>
+    exec_always \<shell command>
+    ```
+
+    Runs a shell command using `sh`. `exec_always` re-runs the command after every `reload`, while `exec` runs only once at startup.
+
+    ```bash title="config"
+    exec --no-startup-id mako
+    exec_always pkill kanshi; kanshi
+    ```
+  </Accordion>
+
+  <Accordion title="floating_maximum_size / floating_minimum_size">
+    ```text
+    floating_maximum_size <width> x <height>
+    floating_minimum_size <width> x <height>
+    ```
+
+    Sets size limits for floating windows. Default minimum is `75 x 50`. Default maximum is `0 x 0`, which uses the full output layout dimensions. Use `-1 x -1` to remove the maximum size limit entirely.
+
+    ```bash title="config"
+    floating_minimum_size 100 x 100
+    floating_maximum_size 1200 x 900
+    ```
+  </Accordion>
+
+  <Accordion title="floating_modifier">
+    ```
+    floating_modifier \<modifier> [normal|inverse]
+    ```
+
+    Sets the modifier key used to drag and resize floating windows with the mouse. Left-click moves and right-click resizes by default. With `inverse`, left-click resizes and right-click moves. Use `none` to disable.
+
+    ```bash title="config"
+    floating_modifier $mod normal
+    ```
+  </Accordion>
+
+  <Accordion title="focus_follows_mouse">
+    ```
+    focus_follows_mouse yes|no|always
+    ```
+
+    Controls whether the cursor moving over a window automatically focuses it.
+
+    | Value | Behavior |
+    |-------|----------|
+    | `no` | No automatic focus |
+    | `yes` | Focus follows cursor movement |
+    | `always` | Focus follows cursor even after switching workspaces |
+
+    ```bash title="config"
+    focus_follows_mouse yes
+    ```
+  </Accordion>
+
+  <Accordion title="focus_on_window_activation">
+    ```
+    focus_on_window_activation smart|urgent|focus|none
+    ```
+
+    Determines what happens when a client requests window activation.
+
+    | Value | Behavior |
+    |-------|----------|
+    | `urgent` | Set urgency hint (default) |
+    | `focus` | Switch focus to the window |
+    | `smart` | Focus if visible, otherwise set urgency |
+    | `none` | Do nothing |
+
+    ```bash title="config"
+    focus_on_window_activation smart
+    ```
+  </Accordion>
+
+  <Accordion title="focus_wrapping">
+    ```
+    focus_wrapping yes|no|force|workspace
+    ```
+
+    Controls what happens when focus moves past the edge of a container.
+
+    | Value | Behavior |
+    |-------|----------|
+    | `yes` | Wrap to opposite edge (default) |
+    | `no` | Retain focus on the current container |
+    | `force` | Wrap even when other containers exist in the direction |
+    | `workspace` | Wrap within and across workspace boundaries |
+
+    ```bash title="config"
+    focus_wrapping yes
+    ```
+  </Accordion>
+
+  <Accordion title="font">
+    ```
+    font [pango:]\<font>
+    ```
+
+    Sets the font for title bars. Specified as a pango font description. Prefix with `pango:` to enable pango markup in titles and `title_format`.
+
+    ```bash title="config"
+    font pango:monospace 10
+    font pango:JetBrains Mono 11
+    ```
+  </Accordion>
+
+  <Accordion title="force_display_urgency_hint">
+    ```text
+    force_display_urgency_hint <timeout> [ms]
+    ```
+
+    Delays resetting the urgency hint on a window after switching to its workspace, giving you time to identify which window raised the event. Timeout is in milliseconds.
+
+    ```bash title="config"
+    force_display_urgency_hint 500 ms
+    ```
+  </Accordion>
+
+  <Accordion title="for_window">
+    ```
+    for_window \<criteria> \<command>
+    ```
+
+    Runs a list of commands whenever a window matching criteria appears. See [Window criteria](/reference/criteria) for the full criteria syntax.
+
+    ```bash title="config"
+    for_window [app_id="pavucontrol"] floating enable
+    for_window [title="Firefox — Sharing Indicator"] kill
+    for_window [app_id="mpv"] inhibit_idle fullscreen
+    ```
+  </Accordion>
+
+  <Accordion title="gaps (config)">
+    ```text
+    gaps inner|outer|horizontal|vertical|top|right|bottom|left <amount>
+    ```
+
+    Sets default gap sizes for all workspaces. `inner` affects spacing between windows; `outer` affects spacing between windows and screen edges. Outer gaps are in addition to inner gaps and can be negative. Per-workspace gap overrides are set with the `workspace <name> gaps ...` form.
+
+    ```bash title="config"
+    gaps inner 10
+    gaps outer 5
+    gaps top 20
+    ```
+  </Accordion>
+
+  <Accordion title="hide_edge_borders">
+    ```
+    hide_edge_borders [--i3] none|vertical|horizontal|both|smart|smart_no_gaps
+    ```
+
+    Hides window borders that are adjacent to screen edges.
+
+    | Value | Hides |
+    |-------|-------|
+    | `none` | Nothing (default) |
+    | `vertical` | Left and right borders |
+    | `horizontal` | Top and bottom borders |
+    | `both` | All edge borders |
+    | `smart` | Equivalent to `smart_borders smart` + `hide_edge_borders none` |
+    | `smart_no_gaps` | Equivalent to `smart_borders no_gaps` + `hide_edge_borders none` |
+
+    The `--i3` flag also hides title bars on tabbed/stacked containers with a single child.
+
+    ```bash title="config"
+    hide_edge_borders smart
+    ```
+  </Accordion>
+
+  <Accordion title="input">
+    ```text
+    input <input_device> <input-subcommands...>
+    ```
+
+    Configures an input device. Use `*` for all devices. Get device names with `swaymsg -t get_inputs`. See [input-commands](/reference/input-commands) for all subcommands.
+
+    ```bash title="config"
+    input type:touchpad {
+        tap enabled
+        natural_scroll enabled
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="seat">
+    ```
+    seat \<seat> <seat-subcommands...>
+    ```
+
+    Configures a multiseat seat. Use `*` for all seats. See [input-commands](/reference/input-commands) for seat subcommands.
+
+    ```bash title="config"
+    seat seat0 xcursor_theme Adwaita 24
+    ```
+  </Accordion>
+
+  <Accordion title="mode (definition)">
+    ```text
+    mode [--pango_markup] <mode> { <bindsym|bindcode|bindswitch|set subcommands...> }
+    ```
+
+    Defines a named binding mode with its own keybindings. Only `bindsym`, `bindcode`, `bindswitch`, and `set` are valid inside a mode block. Use `--pango_markup` to enable pango markup in the mode name.
+
+    ```bash title="config"
+    mode "resize" {
+        bindsym h resize shrink width 10 px
+        bindsym l resize grow width 10 px
+        bindsym Escape mode default
+        bindsym Return mode default
+    }
+
+    bindsym $mod+r mode "resize"
+    ```
+  </Accordion>
+
+  <Accordion title="mouse_warping">
+    ```
+    mouse_warping output|container|none
+    ```
+
+    Controls how the cursor moves when focus switches between outputs or containers.
+
+    | Value | Behavior |
+    |-------|----------|
+    | `output` | Cursor moves to the new output (default) |
+    | `container` | Cursor moves to the center of the focused container |
+    | `none` | Cursor does not move |
+
+    ```bash title="config"
+    mouse_warping none
+    ```
+  </Accordion>
+
+  <Accordion title="no_focus">
+    ```text
+    no_focus <criteria>
+    ```
+
+    Prevents windows matching criteria from being automatically focused when created. Has no effect on the first window in a workspace.
+
+    ```bash title="config"
+    no_focus [app_id="telegram-desktop"]
+    ```
+  </Accordion>
+
+  <Accordion title="opacity">
+    ```
+    opacity [set|plus|minus] \<value>
+    ```
+
+    Sets the opacity of the focused window. Value ranges from `0` (fully transparent) to `1` (fully opaque). Omitting the operation defaults to `set`.
+
+    ```bash title="config"
+    for_window [app_id="foot"] opacity 0.9
+    ```
+  </Accordion>
+
+  <Accordion title="output">
+    ```text
+    output <output_name> <output-subcommands...>
+    ```
+
+    Configures a display output. Use `*` for all outputs. Get output names with `swaymsg -t get_outputs`. See [output-commands](/reference/output-commands) for all subcommands.
+
+    ```bash title="config"
+    output HDMI-A-1 mode 1920x1080@60Hz pos 0 0
+    output eDP-1 scale 2
+    ```
+  </Accordion>
+
+  <Accordion title="popup_during_fullscreen">
+    ```
+    popup_during_fullscreen smart|ignore|leave_fullscreen
+    ```
+
+    Determines what happens when a fullscreen window opens a dialog.
+
+    | Value | Behavior |
+    |-------|----------|
+    | `smart` | Display the dialog (default) |
+    | `ignore` | Do not render the dialog |
+    | `leave_fullscreen` | Exit fullscreen and show the dialog |
+
+    ```bash title="config"
+    popup_during_fullscreen smart
+    ```
+  </Accordion>
+
+  <Accordion title="primary_selection">
+    ```
+    primary_selection enabled|disabled
+    ```
+
+    Enables or disables the primary selection clipboard (middle-click paste). This may only be configured at launch; changes after startup have no effect. Default is `enabled`.
+
+    ```bash title="config"
+    primary_selection enabled
+    ```
+  </Accordion>
+
+  <Accordion title="set">
+    ```
+    set $\<name> \<value>
+    ```
+
+    Defines a variable for use in subsequent commands. Reference with `$name`. Prefix with `$$` to defer substitution to runtime rather than config-read time.
+
+    ```bash title="config"
+    set $mod Mod4
+    set $term foot
+    bindsym $mod+Return exec $term
+    ```
+  </Accordion>
+
+  <Accordion title="show_marks">
+    ```
+    show_marks yes|no
+    ```
+
+    Controls whether window marks are displayed in the title bar. Marks beginning with `_` are never shown regardless of this setting. Default is `yes`.
+
+    ```bash title="config"
+    show_marks yes
+    ```
+  </Accordion>
+
+  <Accordion title="smart_borders">
+    ```
+    smart_borders on|no_gaps|off
+    ```
+
+    Hides borders when only one window is visible.
+
+    | Value | Behavior |
+    |-------|----------|
+    | `on` | Hide borders when workspace has only one visible child |
+    | `no_gaps` | Hide borders only when one child and gaps are zero |
+    | `off` | Always show borders |
+
+    ```bash title="config"
+    smart_borders on
+    ```
+  </Accordion>
+
+  <Accordion title="smart_gaps">
+    ```
+    smart_gaps on|off|toggle|inverse_outer
+    ```
+
+    Controls gap behavior based on window count.
+
+    | Value | Behavior |
+    |-------|----------|
+    | `on` | Disable gaps when only one child in workspace |
+    | `off` | Always show gaps |
+    | `toggle` | Toggle smart gaps |
+    | `inverse_outer` | Enable outer gaps only when exactly one child |
+
+    ```bash title="config"
+    smart_gaps on
+    ```
+  </Accordion>
+
+  <Accordion title="tiling_drag">
+    ```
+    tiling_drag enable|disable|toggle
+    ```
+
+    Controls whether tiled containers can be dragged with the mouse. When enabled (default), the `floating_modifier` can drag both tiling and floating containers. Title bar dragging (without modifier) also works for tiled containers. Do not use `toggle` in the config file.
+
+    ```bash title="config"
+    tiling_drag enable
+    ```
+  </Accordion>
+
+  <Accordion title="tiling_drag_threshold">
+    ```text
+    tiling_drag_threshold <threshold>
+    ```
+
+    Sets the pixel distance the cursor must travel before a titlebar drag starts. Multiplied by the output scale. Default is `9`. Has no effect when `floating_modifier` is used or `tiling_drag` is disabled.
+
+    ```bash title="config"
+    tiling_drag_threshold 9
+    ```
+  </Accordion>
+
+  <Accordion title="title_align">
+    ```
+    title_align left|center|right
+    ```
+
+    Sets the alignment of window title text. When `right` is selected and `show_marks` is `yes`, marks are shown on the left side instead.
+
+    ```bash title="config"
+    title_align center
+    ```
+  </Accordion>
+
+  <Accordion title="titlebar_border_thickness / titlebar_padding">
+    ```text
+    titlebar_border_thickness <thickness>
+    titlebar_padding <horizontal> [<vertical>]
+    ```
+
+    `titlebar_border_thickness` sets the thickness of the title bar border in pixels.
+
+    `titlebar_padding` sets the padding around the title bar text. If `vertical` is omitted, it equals `horizontal`. Padding values should be greater than `titlebar_border_thickness`.
+
+    ```bash title="config"
+    titlebar_border_thickness 2
+    titlebar_padding 6 4
+    ```
+  </Accordion>
+
+  <Accordion title="unbindsym / unbindcode / unbindswitch / unbindgesture">
+    ```
+    unbindsym [--whole-window] [--border] [--exclude-titlebar] [--release] [--locked]
+              [--to-code] [--input-device=\<device>] \<key combo>
+    unbindcode [--whole-window] [--border] [--exclude-titlebar] [--release]
+               [--locked] [--input-device=\<device>] \<code>
+    unbindswitch \<switch>:\<state>
+    unbindgesture [--exact] [--input-device=\<device>] \<gesture>[:\<fingers>][:directions]
+    ```
+
+    Removes previously set bindings. Flags must match those used in the original binding command.
+
+    ```bash title="config"
+    unbindsym $mod+Shift+e
+    unbindswitch lid:on
+    ```
+  </Accordion>
+
+  <Accordion title="urgent">
+    ```
+    urgent enable|disable|allow|deny
+    ```
+
+    Controls the urgency state of a window. `enable`/`disable` manually sets or clears the flag. `allow`/`deny` controls whether the window can set its own urgency hint. Default is `allow`.
+
+    ```bash title="config"
+    for_window [app_id="noisy-app"] urgent deny
+    ```
+  </Accordion>
+
+  <Accordion title="workspace">
+    ```
+    workspace [--no-auto-back-and-forth] [number] <[num:]name>
+    workspace prev|next
+    workspace prev_on_output|next_on_output
+    workspace back_and_forth
+    workspace \<name> gaps inner|outer|horizontal|vertical|top|right|bottom|left \<amount>
+    workspace \<name> output <outputs...>
+    ```
+
+    Switches to or configures a workspace.
+
+    - `prev`/`next` — switches to the adjacent workspace, wrapping to the next output at the end.
+    - `prev_on_output`/`next_on_output` — switches within the current output only.
+    - `back_and_forth` — switches to the previously focused workspace.
+    - `gaps` — sets gap sizes for a workspace when it is first created.
+    - `output` — assigns a workspace to one or more outputs; the first available is used.
+
+    ```bash title="config"
+    bindsym $mod+1 workspace 1
+    bindsym $mod+Tab workspace back_and_forth
+    workspace 2 output HDMI-A-1 eDP-1
+    workspace 1 gaps inner 5
+    ```
+  </Accordion>
+
+  <Accordion title="workspace_auto_back_and_forth">
+    ```
+    workspace_auto_back_and_forth yes|no
+    ```
+
+    When enabled, switching to the currently focused workspace returns focus to the previously focused workspace. Default is `no`.
+
+    ```bash title="config"
+    workspace_auto_back_and_forth yes
+    ```
+  </Accordion>
+</AccordionGroup>

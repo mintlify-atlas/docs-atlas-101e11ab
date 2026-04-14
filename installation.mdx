@@ -1,0 +1,96 @@
+---
+title: "Install Sway on Linux from packages or source code"
+description: "Install sway using your Linux distribution's package manager, or build it from source with meson, wlroots, and a handful of required dependencies."
+---
+
+Sway is available as a pre-built package in most major Linux distributions. This page covers installing from packages and, for those who need the latest code, building from source.
+
+## Install from packages
+
+The package is named `sway` in every distribution listed below. Use the command for your system:
+
+<CodeGroup>
+
+```bash Arch Linux
+sudo pacman -S sway
+```
+
+```bash Debian / Ubuntu
+sudo apt install sway
+```
+
+```bash Fedora
+sudo dnf install sway
+```
+
+```bash openSUSE
+sudo zypper install sway
+```
+
+```bash Void Linux
+sudo xbps-install -S sway
+```
+
+```bash NixOS
+# In configuration.nix
+programs.sway.enable = true;
+```
+
+```bash Gentoo
+sudo emerge --ask gui-wm/sway
+```
+
+</CodeGroup>
+
+## Build from source
+
+Building sway yourself gives you access to unreleased changes. Follow these steps in order.
+
+<Note>
+Dependencies marked with an asterisk (`*`) are compile-time only — they are needed to build sway but not to run it. All other dependencies must be present at runtime as well.
+</Note>
+
+### Dependencies
+
+Install the following before running the build commands:
+
+| Dependency | Notes |
+|---|---|
+| `meson` * | Build system |
+| `wlroots` | Wayland compositor library (version >=0.21.0, &lt;0.22.0) |
+| `wayland` | Wayland server and client libraries |
+| `wayland-protocols` * | Protocol extension definitions (version >=1.41) |
+| `pcre2` | Regular expression support |
+| `json-c` | JSON parsing (version >=0.13) |
+| `pango` | Text rendering |
+| `cairo` | 2D graphics |
+| `gdk-pixbuf2` | Optional — additional image formats for the system tray |
+| `swaybg` | Optional — wallpaper support |
+| `scdoc` * | Optional — generates man pages |
+| `git` * | Optional — embeds version and branch info in the binary |
+
+### Build steps
+
+<Steps>
+  <Step title="Configure the build">
+    Run meson to set up the build directory:
+
+    ```bash
+    meson setup build/
+    ```
+  </Step>
+  <Step title="Compile">
+    Build sway with ninja:
+
+    ```bash
+    ninja -C build/
+    ```
+  </Step>
+  <Step title="Install">
+    Install the compiled binaries and config files system-wide:
+
+    ```bash
+    sudo ninja -C build/ install
+    ```
+  </Step>
+</Steps>

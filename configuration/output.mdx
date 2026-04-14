@@ -1,0 +1,356 @@
+---
+title: "Configure displays and outputs in the Sway compositor"
+description: "Learn how to set monitor resolution, refresh rate, position, HiDPI scaling, wallpapers, and advanced display options like HDR and VRR in Sway."
+---
+
+Sway lets you configure each connected monitor's resolution, refresh rate, position, scale factor, wallpaper, and more. Settings are applied with the `output` command in your config file or via `swaymsg` at runtime.
+
+<Note>
+  You can combine multiple output directives for the same display into a single line. For example:
+
+  ```bash
+  output HDMI-A-1 mode 1920x1080 pos 1920 0 bg ~/wallpaper.png fill
+  ```
+</Note>
+
+## Find output names
+
+<Steps>
+  <Step title="List connected outputs">
+    Run the following command to see all connected outputs and their properties:
+
+    ```bash
+    swaymsg -t get_outputs
+    ```
+
+    Each entry includes the output name (e.g. `eDP-1`, `HDMI-A-1`), available modes, current mode, and make/model/serial information.
+  </Step>
+  <Step title="Choose how to identify your output">
+    You can refer to an output in several ways:
+
+    | Selector | Matches |
+    |---|---|
+    | `<name>` (e.g. `HDMI-A-1`) | A single named output |
+    | `"<Make> <Model> <Serial>"` | Output by hardware identity |
+    | `*` | All outputs |
+    | `-` | The currently focused output (by name) |
+    | `--` | The currently focused output (by identifier) |
+
+    Using make/model/serial is useful for outputs that get a different name after reconnection:
+
+    ```bash
+    output "Some Company ABC123 0x00000000" pos 1920 0
+    ```
+  </Step>
+</Steps>
+
+---
+
+## Resolution and refresh rate
+
+```bash
+output <name> mode|resolution|res [--custom] <width>x<height>[@<rate>Hz]
+```
+
+Sets the output to the specified resolution and optional refresh rate. Use `swaymsg -t get_outputs` to see available modes for each display.
+
+<CodeGroup>
+
+```bash Set resolution only
+output HDMI-A-1 mode 1920x1080
+```
+
+```bash Set resolution and refresh rate
+output HDMI-A-1 mode 2560x1440@144Hz
+```
+
+```bash Custom mode (use with caution)
+output HDMI-A-1 mode --custom 3840x2160@60Hz
+```
+
+</CodeGroup>
+
+The `--custom` flag sets a mode not listed among the output's available modes. Only use it if you know your display supports that mode.
+
+### Modeline
+
+```bash
+output <name> modeline <clock> <hdisplay> <hsync_start> <hsync_end> <htotal> <vdisplay> <vsync_start> <vsync_end> <vtotal> <hsync> <vsync>
+```
+
+Sets a custom modeline. Only supported on the DRM backend. Generate values with `cvt(1)` or `gtf(1)`.
+
+```bash
+output HDMI-A-1 modeline 173.00 1920 2048 2248 2576 1080 1083 1088 1120 -hsync +vsync
+```
+
+---
+
+## Position
+
+```bash
+output <name> position|pos <X> <Y>
+```
+
+Places the output at a specific position in the global coordinate space. The cursor can only move between immediately adjacent outputs.
+
+When using scaling, account for the logical (scaled) resolution when calculating positions. For example, a 3200×1800 output at scale 2 has a logical width of 1600:
+
+```bash
+output HDMI1 scale 2
+output HDMI1 pos 0 1020 res 3200x1800
+output eDP1  pos 1600 0  res 1920x1080
+```
+
+---
+
+## HiDPI scaling
+
+```bash
+output <name> scale <factor>
+```
+
+Scales the output by the given factor. Integer values (e.g. `2`) are recommended for the sharpest results. Fractional values (e.g. `1.5`) are supported but may be slightly adjusted by the protocol.
+
+```bash
+output eDP-1 scale 2
+```
+
+<Warning>
+  HiDPI scaling is not supported for XWayland clients — those windows will appear blurry at scale factors above 1. Consider adjusting application font sizes to compensate rather than relying on fractional scaling.
+</Warning>
+
+### Scale filter
+
+```bash
+output <name> scale_filter linear|nearest|smart
+```
+
+Controls how application buffers rendered at a lower scale than the output are upscaled. `linear` is smoother; `nearest` (nearest-neighbor) is sharper and blockier. The default `smart` uses nearest scaling for integer scale factors and linear otherwise.
+
+```bash
+output eDP-1 scale_filter smart
+```
+
+---
+
+## Wallpaper and background
+
+<Tabs>
+  <Tab title="Image file">
+    ```bash
+    output <name> background|bg <file> <mode> [<fallback_color>]
+    ```
+
+    Sets a wallpaper image. `<mode>` is one of: `stretch`, `fill`, `fit`, `center`, `tile`.
+
+    An optional `<fallback_color>` (as `#RRGGBB`) fills any area not covered by the image.
+
+    ```bash
+    output * bg ~/Pictures/wallpaper.png fill
+    output eDP-1 bg ~/Pictures/wallpaper.png fit #000000
+    ```
+  </Tab>
+  <Tab title="Solid color">
+    ```bash
+    output <name> background|bg <color> solid_color
+    ```
+
+    Sets a flat background color. `<color>` must be in `#RRGGBB` format (alpha not supported).
+
+    ```bash
+    output * bg #1e1e2e solid_color
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## Transform (rotation and flip)
+
+```bash
+output <name> transform <transform> [clockwise|anticlockwise]
+```
+
+Rotates or flips the output. Valid transforms: `normal`, `90`, `180`, `270`, `flipped`, `flipped-90`, `flipped-180`, `flipped-270`. Rotation is clockwise.
+
+When targeting a single output at runtime, `clockwise` or `anticlockwise` adjusts the transform relative to the current one (not usable in the config file).
+
+```bash
+# Portrait monitor on the right
+output HDMI-A-2 transform 90
+```
+
+---
+
+## Enable, disable, and power
+
+<AccordionGroup>
+  <Accordion title="enable / disable / toggle">
+    ```bash
+    output <name> enable
+    output <name> disable
+    output <name> toggle
+    ```
+
+    Enables or disables an output. When disabled, the output loses its current workspaces and windows. `toggle` switches between enabled and disabled.
+  </Accordion>
+
+  <Accordion title="power on / off / toggle">
+    ```bash
+    output <name> power on|off|toggle
+    ```
+
+    Turns the display on or off (DPMS) without affecting workspaces or windows. Use `power` instead of `enable`/`disable` to blank a monitor while keeping its layout intact.
+
+    ```bash
+    # Turn off all displays after idle (typically used with swayidle)
+    output * power off
+    ```
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Multi-monitor setup examples
+
+<CodeGroup>
+
+```bash Side by side (same resolution)
+output DP-1   mode 1920x1080 pos 0    0
+output HDMI-1 mode 1920x1080 pos 1920 0
+output HDMI-1 bg ~/Pictures/wallpaper.png fill
+```
+
+```bash Laptop + external HiDPI monitor
+# Internal display at 2x scaling
+output eDP-1  scale 2 mode 2560x1600 pos 0    0
+
+# External display to the right (logical width of eDP-1 = 2560/2 = 1280)
+output HDMI-A-1 mode 1920x1080 pos 1280 0
+```
+
+```bash Portrait secondary monitor
+output DP-2 mode 1080x1920 transform 90 pos 1920 0
+```
+
+</CodeGroup>
+
+---
+
+## Subpixel hinting
+
+```bash
+output <name> subpixel rgb|bgr|vrgb|vbgr|none
+```
+
+Manually sets the subpixel layout for sharper text rendering. Usually auto-detected; override only if text looks blurry or incorrectly colored. Some applications may need to be restarted after changing this.
+
+```bash
+output eDP-1 subpixel rgb
+```
+
+---
+
+## Render timing and latency
+
+<AccordionGroup>
+  <Accordion title="max_render_time">
+    ```bash
+    output <name> max_render_time off|<msec>
+    ```
+
+    Controls how many milliseconds before the next display refresh sway composites the output. A smaller value reduces input latency; too small a value causes dropped frames.
+
+    When set to `off`, sway composites immediately after display refresh.
+
+    To tune for minimum latency:
+    1. Run a full-screen application that renders continuously, such as `glxgears`.
+    2. Start with `max_render_time 1`.
+    3. Increment by 1 if you observe frame drops.
+
+    This setting requires the Wayland or DRM backend.
+  </Accordion>
+
+  <Accordion title="adaptive_sync (VRR)">
+    ```bash
+    output <name> adaptive_sync on|off|toggle
+    ```
+
+    Enables Variable Refresh Rate (VRR), also known as FreeSync or G-Sync. Allows frames to be displayed as soon as they are ready instead of waiting for the next vblank interval.
+
+    ```bash
+    output DP-1 adaptive_sync on
+    ```
+
+    <Tip>
+      Adaptive sync can noticeably reduce input latency in games and interactive applications. If you experience flickering after enabling it, your hardware or driver may not fully support VRR — try disabling it for that output.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="allow_tearing">
+    ```bash
+    output <name> allow_tearing yes|no
+    ```
+
+    Permits immediate page flips from clients that request them, allowing screen tearing in exchange for lower latency. Tearing only occurs on fullscreen windows.
+
+    When using `allow_tearing`, set `max_render_time off` so page flips happen as soon as possible.
+
+    Note: tearing must be enabled for both the output and the specific application (see `allow_tearing` in `sway(5)`).
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Color and bit depth
+
+<AccordionGroup>
+  <Accordion title="render_bit_depth">
+    ```bash
+    output <name> render_bit_depth 6|8|10
+    ```
+
+    Sets the maximum color channel bit depth used when compositing. The default is 8 bits per channel. Higher values can produce smoother gradients and more accurate screenshots.
+
+    ```bash
+    output DP-1 render_bit_depth 10
+    ```
+
+    <Warning>
+      Increasing render bit depth can break screenshot and screencast tools that have not been updated to handle non-8-bit formats. This command is experimental and may change in future releases.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="color_profile">
+    ```bash
+    output <name> color_profile [--device-primaries] gamma22|srgb
+    output <name> color_profile icc <file>
+    ```
+
+    Sets the color profile for an output. `--device-primaries` uses the display's self-reported color primaries from EDID when available.
+
+    The `icc` variant accepts a path to a display ICC profile file.
+
+    Both variants currently require the Vulkan renderer and are experimental. They are not compatible with HDR.
+
+    ```bash
+    output eDP-1 color_profile --device-primaries srgb
+    output DP-1  color_profile icc /usr/share/color/icc/my-display.icc
+    ```
+  </Accordion>
+
+  <Accordion title="HDR">
+    ```bash
+    output <name> hdr on|off|toggle
+    ```
+
+    Enables High Dynamic Range output using BT.2020 primaries and the PQ transfer function. When HDR is enabled, `render_bit_depth` is implicitly set to 10 unless explicitly configured lower (which may cause color banding).
+
+    HDR requires hardware and renderer support.
+
+    ```bash
+    output DP-1 hdr on
+    ```
+  </Accordion>
+</AccordionGroup>

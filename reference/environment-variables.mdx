@@ -1,0 +1,87 @@
+---
+title: "Environment variables that control and are set by Sway"
+description: "Reference for environment variables that sway reads at startup to configure its behavior, and variables that sway sets for child processes."
+---
+
+Sway interacts with the environment in two directions: it reads certain variables at startup to configure behavior such as keyboard layout, and it exports variables to all child processes so that applications can discover the active display, cursor theme, and IPC socket path.
+
+<Tabs>
+  <Tab title="Variables sway reads">
+    These variables are read by sway when it starts. Setting them before launching sway changes how sway behaves.
+
+    <AccordionGroup>
+      <Accordion title="SWAYSOCK">
+        Specifies the path to the sway IPC socket. If set, sway uses this path for its IPC socket instead of generating one automatically.
+
+        You can retrieve the current socket path at any time:
+
+        ```bash
+        sway --get-socketpath
+        # or
+        echo $SWAYSOCK
+        ```
+      </Accordion>
+      <Accordion title="XKB_DEFAULT_RULES, XKB_DEFAULT_MODEL, XKB_DEFAULT_LAYOUT, XKB_DEFAULT_VARIANT, XKB_DEFAULT_OPTIONS">
+        These variables configure the XKB keyboard settings used by sway. See `xkeyboard-config(7)` for the full set of accepted values.
+
+        <Tip>
+          The preferred way to configure the keyboard is through the sway config file using `input` directives. See `sway-input(5)` for details. Using config file options gives you more control and makes your settings version-controllable alongside your other configuration.
+        </Tip>
+      </Accordion>
+    </AccordionGroup>
+  </Tab>
+  <Tab title="Variables sway sets">
+    Sway exports these variables to all child processes — including applications you launch, autostart commands, and scripts run via `exec`.
+
+    <AccordionGroup>
+      <Accordion title="DISPLAY">
+        Set to the name of the X display used for Xwayland, for example `:0`. This variable is only set if sway was compiled with Xwayland support and Xwayland is not disabled in the config.
+
+        Applications that require an X11 display (legacy X11 programs) use this variable to locate the Xwayland server.
+      </Accordion>
+      <Accordion title="I3SOCK">
+        Set to the same path as `SWAYSOCK`. This variable exists for compatibility with i3 and tools written for i3, which expect the IPC socket path in `I3SOCK`.
+
+        <Note>
+          `SWAYSOCK` and `I3SOCK` always point to the same socket path. Tools that use either variable will connect to the same sway IPC socket.
+        </Note>
+      </Accordion>
+      <Accordion title="SWAYSOCK">
+        Set to the path of the sway IPC socket, for example `/run/user/1000/sway-ipc.1000.1234.sock`. Use this to connect to the running sway instance from scripts or tools.
+
+        ```bash
+        echo $SWAYSOCK
+        ```
+
+        You can also retrieve it without a running session:
+
+        ```bash
+        sway --get-socketpath
+        ```
+      </Accordion>
+      <Accordion title="WAYLAND_DISPLAY">
+        Set to the name of the Wayland display that sway is running on, for example `wayland-1`. Native Wayland applications use this to connect to the Wayland compositor.
+      </Accordion>
+      <Accordion title="XCURSOR_SIZE">
+        Set to the configured cursor size (in pixels). Applications that render their own cursors use this to match the size configured in sway.
+      </Accordion>
+      <Accordion title="XCURSOR_THEME">
+        Set to the configured cursor theme name. Applications that render their own cursors use this to match the theme configured in sway.
+      </Accordion>
+    </AccordionGroup>
+  </Tab>
+</Tabs>
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="Input configuration" icon="keyboard" href="/configuration/input">
+    Configure keyboards, touchpads, and pointer devices in the sway config file
+  </Card>
+  <Card title="XWayland" icon="window" href="/reference/xwayland">
+    Run legacy X11 applications inside a Sway Wayland session
+  </Card>
+  <Card title="swaymsg" icon="terminal" href="/tools/swaymsg">
+    Send IPC commands to a running Sway session
+  </Card>
+</CardGroup>

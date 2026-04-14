@@ -1,0 +1,142 @@
+---
+title: "XWayland: running X11 apps inside a Sway session"
+description: "How to configure XWayland in Sway to run legacy X11 applications, including startup modes, window criteria, color classes, and HiDPI limitations."
+---
+
+XWayland is a compatibility layer that lets X11 applications run inside a Wayland session. Sway can start an embedded Xwayland server so that programs that have not yet been ported to Wayland continue to work alongside native Wayland applications. This page covers how to configure XWayland, identify X11 windows, and understand its limitations.
+
+## Enabling XWayland
+
+The `xwayland` directive is a config-only command — it can only appear in the sway configuration file and is not available at runtime via `swaymsg`.
+
+```bash
+xwayland enable|disable|force
+```
+
+<AccordionGroup>
+  <Accordion title="enable (default)">
+    Lazily loads Xwayland. The Xwayland server is not started at sway startup — it is launched the first time an X11 client attempts to connect. This is the default behavior and avoids spending resources on Xwayland unless it is actually needed.
+  </Accordion>
+  <Accordion title="disable">
+    Disables X11 support entirely. No Xwayland server is started, and X11 applications will not be able to connect. Use this if you want a pure Wayland session with no legacy X11 support.
+  </Accordion>
+  <Accordion title="force">
+    Starts Xwayland immediately when sway starts, before any X11 client connects. This is useful on slower machines where the startup latency of launching Xwayland on first use would cause a noticeable delay when opening an X11 application.
+  </Accordion>
+</AccordionGroup>
+
+## The DISPLAY environment variable
+
+When Xwayland is active (not disabled), sway sets the `DISPLAY` environment variable in all child processes to the name of the X display used for Xwayland (for example `:0`). X11 applications use this variable to locate the Xwayland server.
+
+If sway was not compiled with Xwayland support, or if `xwayland disable` is set in the config, `DISPLAY` is not set.
+
+## Identifying Xwayland windows
+
+### Using swaymsg
+
+Run the following command to inspect the full window tree and find the `shell` property of any window:
+
+```bash
+swaymsg -t get_tree
+```
+
+<Tip>
+  Look for `"shell": "xwayland"` in the JSON output to confirm a window is running through Xwayland. Windows using the native Wayland protocol will show `"shell": "xdg_shell"` or similar.
+</Tip>
+
+### Using criteria
+
+The `shell` criteria attribute matches on the window's protocol. Use it to target all Xwayland windows:
+
+```bash
+[shell="xwayland"] border pixel 2
+```
+
+## Window criteria: X11 vs Wayland
+
+Some criteria attributes are specific to one protocol. Using an X11-specific attribute on a Wayland window (or vice versa) will never match.
+
+<Tabs>
+  <Tab title="X11 (Xwayland) only">
+    | Attribute | Description |
+    |-----------|-------------|
+    | `class` | The X11 window class name |
+    | `instance` | The X11 window instance name |
+    | `id` | The numeric X11 window ID |
+    | `window_role` | The `WM_WINDOW_ROLE` property |
+    | `window_type` | The `_NET_WM_WINDOW_TYPE` property |
+  </Tab>
+  <Tab title="Wayland only">
+    | Attribute | Description |
+    |-----------|-------------|
+    | `app_id` | The Wayland application ID |
+    | `tag` | The Wayland tag associated with the window |
+  </Tab>
+  <Tab title="Both protocols">
+    | Attribute | Description |
+    |-----------|-------------|
+    | `title` | The window title |
+    | `shell` | The protocol (`xwayland`, `xdg_shell`, etc.) |
+    | `con_id` | The internal sway container ID |
+    | `pid` | The process ID |
+    | `workspace` | The workspace the window is on |
+  </Tab>
+</Tabs>
+
+## Window colors and urgency hints
+
+The `client.*` color classes configure the colors of window borders and title bars. The `client.urgent` class applies to windows with an urgency hint set:
+
+```bash
+client.urgent <border> <background> <text> [<indicator> [<child_border>]]
+```
+
+<Note>
+  Urgency hints only work for Xwayland windows. Native Wayland windows do not support the urgency mechanism, so `client.urgent` colors will never apply to them.
+</Note>
+
+The available color classes are:
+
+| Class | Description |
+|-------|-------------|
+| `client.focused` | The window that currently has focus |
+| `client.focused_inactive` | The most recently focused window in an unfocused container |
+| `client.focused_tab_title` | A tab or stack title that is the parent of the focused container |
+| `client.unfocused` | A window without focus |
+| `client.urgent` | A window with an urgency hint (Xwayland only) |
+
+## HiDPI limitation
+
+Xwayland does not support HiDPI scaling. If you configure a HiDPI output using `output <name> scale <factor>`, Xwayland windows will appear blurry because they render at the unscaled resolution and are then upscaled by sway.
+
+Native Wayland applications do not have this limitation and render at the correct resolution for the output scale.
+
+## Keyboard shortcut passthrough
+
+When using remote desktop or virtualization software, that software may request a keyboard shortcuts inhibitor so that key combinations are sent to the remote or virtual session instead of handled by sway. By default, `bindsym` bindings are suppressed when such an inhibitor is active.
+
+<Note>
+  Use the `--inhibited` flag on a `bindsym` to make a specific binding exempt from passthrough — it will fire even when a shortcuts inhibitor is active for the focused window. This is useful for bindings you always want available, such as switching workspaces, even when a remote desktop application has focus.
+
+  ```bash
+  bindsym --inhibited $mod+Tab workspace next
+  ```
+</Note>
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="Environment variables" icon="code" href="/reference/environment-variables">
+    Variables sway reads and sets, including DISPLAY for Xwayland
+  </Card>
+  <Card title="Criteria" icon="filter" href="/reference/criteria">
+    Full reference for window matching criteria in sway
+  </Card>
+  <Card title="swaymsg" icon="terminal" href="/tools/swaymsg">
+    Inspect the window tree and find window properties
+  </Card>
+  <Card title="Output configuration" icon="monitor" href="/reference/output-commands">
+    Configure outputs including HiDPI scale settings
+  </Card>
+</CardGroup>

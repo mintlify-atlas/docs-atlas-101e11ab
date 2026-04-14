@@ -1,0 +1,634 @@
+---
+title: "Swaybar status bar full configuration reference"
+description: "Complete reference for all swaybar commands from sway-bar(5), including bar appearance, mouse bindings, tray settings, and the full colors block."
+---
+
+Swaybar is configured through `bar` blocks in the sway config file. Bar subcommands can also be sent at runtime via `swaymsg`. Each bar has an optional ID that lets you target it specifically.
+
+```bash title="Basic bar block"
+bar {
+    position top
+    status_command while date +'%Y-%m-%d %H:%M'; do sleep 1; done
+    font pango:monospace 10
+}
+```
+
+Use `bar [<bar-id>]` in the config to target a specific bar by ID. At runtime, send commands with:
+
+```bash
+swaymsg bar bar-0 <subcommand>
+```
+
+## Config-only commands
+
+<AccordionGroup>
+  <Accordion title="id">
+```
+    id \<bar_id>
+    ```
+
+    Sets the identifier for this bar. Used to target the bar with runtime commands.
+
+    ```bash title="config"
+    bar {
+        id main-bar
+        position top
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="swaybar_command">
+    ```text
+    swaybar_command <command>
+    ```
+
+    Overrides the bar executable. Default is `swaybar`.
+
+    ```bash title="config"
+    bar {
+        swaybar_command swaybar
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Config-or-runtime commands
+
+<AccordionGroup>
+  <Accordion title="bindcode">
+    ```
+    bindcode [--release] <event-code> \<command>
+    ```
+
+    Binds a mouse button (by event code) to a command. Use `nop` to disable the default behavior for a button. The event code can be obtained from `libinput debug-events`.
+
+    ```bash title="config"
+    bar {
+        bindcode 274 nop
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="bindsym">
+    ```text
+    bindsym [--release] button[1-9]|<event-name> <command>
+    ```
+
+    Binds a mouse button to a command. Buttons can be specified as `button[1-9]` (X11 numbering) or as an event name from `libinput debug-events`. Use `nop` to disable the default behavior.
+
+    ```bash title="config"
+    bar {
+        bindsym button4 nop
+        bindsym button5 nop
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="binding_mode_indicator">
+    ```
+    binding_mode_indicator yes|no
+    ```
+
+    Enables or disables the binding mode indicator shown on the bar when a non-default mode is active. Default is `yes`.
+
+    ```bash title="config"
+    bar {
+        binding_mode_indicator yes
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="font">
+    ```text
+    font <font>
+    ```
+
+    Sets the font for bar text. Specified as a pango font description.
+
+    ```bash title="config"
+    bar {
+        font pango:monospace 10
+        font pango:JetBrains Mono 11
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="gaps">
+    ```
+    gaps \<all>
+    gaps \<horizontal> \<vertical>
+    gaps \<top> \<right> \<bottom> \<left>
+    ```
+
+    Sets gaps between the bar and screen edges. Only sides that touch a screen edge can have gaps. Can be set all at once, per direction, or per side.
+
+    ```bash title="config"
+    bar {
+        gaps 5
+        gaps 0 5
+        gaps 5 5 0 5
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="height">
+    ```text
+    height <height>
+    ```
+
+    Sets the height of the bar in pixels. Default `0` matches the font size.
+
+    ```bash title="config"
+    bar {
+        height 30
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="hidden_state">
+    ```
+    hidden_state hide|show [<bar-id>]
+    ```
+
+    Controls the bar's visibility when in `hide` mode.
+
+    - `hide` — bar is normally hidden; appears when the modifier key is pressed or when urgency hints arrive
+    - `show` — bar is always visible, drawn on top of the workspace
+
+    Default is `hide`.
+
+    <Note>
+      For i3 compatibility, `bar hidden_state hide|show [bar-id]` syntax is also
+      supported. When using that form, omitting `bar-id` affects all bars.
+    </Note>
+
+    ```bash title="config"
+    bar {
+        hidden_state hide
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="mode">
+    ```text
+    mode dock|hide|invisible|overlay [<bar-id>]
+    ```
+
+    Sets the bar visibility mode.
+
+    | Value | Behavior |
+    |-------|----------|
+    | `dock` | Always visible at the screen edge (default) |
+    | `hide` | Hidden unless modifier key is pressed; behavior depends on `hidden_state` |
+    | `invisible` | Always hidden |
+    | `overlay` | Always visible on top of other windows (transparent to input) |
+
+    <Note>
+      For i3 compatibility, `bar mode <mode> [bar-id]` syntax is also supported.
+    </Note>
+
+    ```bash title="config"
+    bar {
+        mode dock
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="modifier">
+    ```
+    modifier <Modifier>|none
+    ```
+
+    Sets the modifier key that shows the bar when in `hide` mode. Default is `Mod4` (Super/Logo key). Use `none` to disable modifier-based unhiding.
+
+    ```bash title="config"
+    bar {
+        modifier Mod4
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="output">
+    ```text
+    output <output>|*
+    ```
+
+    Restricts the bar to the specified output. Can be specified multiple times for multiple outputs. Omitting this command shows the bar on all outputs. Use `*` to reset to all outputs.
+
+    ```bash title="config"
+    bar {
+        output eDP-1
+        output HDMI-A-1
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="pango_markup">
+    ```
+    pango_markup enabled|disabled
+    ```
+
+    Enables or disables pango markup for plain-text status lines. Has no effect on status lines using the i3bar JSON protocol.
+
+    ```bash title="config"
+    bar {
+        pango_markup enabled
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="position">
+    ```
+    position top|bottom
+    ```
+
+    Sets the position of the bar. Default is `bottom`.
+
+    ```bash title="config"
+    bar {
+        position top
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="separator_symbol">
+    ```
+    separator_symbol \<symbol>
+    ```
+
+    Sets the symbol used to separate status blocks.
+
+    ```bash title="config"
+    bar {
+        separator_symbol "  |  "
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="status_command">
+    ```text
+    status_command <status command>
+    ```
+
+    Runs a command with `sh -c` and displays each line of stdout in the bar's status area. You may also use the swaybar JSON status line protocol (see `swaybar-protocol(7)`).
+
+    To disable a running status command at runtime, set it to `-`:
+
+    ```bash
+    swaymsg bar bar-0 status_command -
+    ```
+
+    ```bash title="config"
+    bar {
+        status_command while date +'%Y-%m-%d %H:%M:%S'; do sleep 1; done
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="status_edge_padding">
+    ```
+    status_edge_padding \<padding>
+    ```
+
+    Sets the padding (in pixels) between the status line and the right edge of the bar. Multiplied by the output scale. Default is `3`.
+
+    ```bash title="config"
+    bar {
+        status_edge_padding 3
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="status_padding">
+    ```text
+    status_padding <padding>
+    ```
+
+    Sets the vertical padding for the status line. Default is `1`. Setting to `0` allows blocks to fill the full bar height. Multiplied by the output scale.
+
+    ```bash title="config"
+    bar {
+        status_padding 1
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="strip_workspace_name">
+    ```
+    strip_workspace_name yes|no
+    ```
+
+    When `yes`, only the custom number is shown on workspace buttons — the name is omitted. Default is `no`.
+
+    ```bash title="config"
+    bar {
+        strip_workspace_name no
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="strip_workspace_numbers">
+    ```
+    strip_workspace_numbers yes|no
+    ```
+
+    When `yes`, workspace numbers are omitted from workspace buttons — only the custom name is shown. Default is `no`.
+
+    ```bash title="config"
+    bar {
+        strip_workspace_numbers no
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="unbindcode / unbindsym">
+    ```
+    unbindcode [--release] <event-code>
+    unbindsym [--release] button[1-9]|<event-name>
+    ```
+
+    Removes a previously set bar button binding.
+
+    ```bash title="config"
+    bar {
+        unbindsym button4
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="wrap_scroll">
+    ```
+    wrap_scroll yes|no
+    ```
+
+    Enables or disables wrapping when scrolling through workspaces with the scroll wheel on the bar. Default is `no`.
+
+    ```bash title="config"
+    bar {
+        wrap_scroll no
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="workspace_buttons">
+    ```
+    workspace_buttons yes|no
+    ```
+
+    Enables or disables workspace buttons on the bar. Default is `yes`.
+
+    ```bash title="config"
+    bar {
+        workspace_buttons yes
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="workspace_min_width">
+    ```text
+    workspace_min_width <px> [px]
+    ```
+
+    Sets the minimum width for workspace buttons in pixels. Default is `0`. Also applies to the binding mode indicator.
+
+    ```bash title="config"
+    bar {
+        workspace_min_width 20
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Runtime-only commands
+
+<AccordionGroup>
+  <Accordion title="mode toggle">
+    ```
+    mode toggle [\<bar_id>]
+    ```
+
+    Toggles the bar mode between `hide` and `dock`. Any other mode is treated as `hide`. Optionally targets a specific bar by ID.
+
+    ```bash
+    swaymsg bar bar-0 mode toggle
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Tray configuration
+
+Swaybar includes a system tray where third-party applications can place icons.
+
+<AccordionGroup>
+  <Accordion title="tray_bindcode">
+    ```text
+    tray_bindcode <event-code> ContextMenu|Activate|SecondaryActivate|ScrollDown|ScrollLeft|ScrollRight|ScrollUp|nop
+    ```
+
+    Binds a tray mouse button (by event code) to an action. Use `nop` to disable the default behavior.
+
+    ```bash title="config"
+    bar {
+        tray_bindcode 274 nop
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="tray_bindsym">
+    ```
+    tray_bindsym button[1-9]|<event-name> ContextMenu|Activate|SecondaryActivate|ScrollDown|ScrollLeft|ScrollRight|ScrollUp|nop
+    ```
+
+    Binds a tray mouse button to an action. Default actions: `button1` → Activate, `button2` → ContextMenu, `button3` → SecondaryActivate.
+
+    ```bash title="config"
+    bar {
+        tray_bindsym button1 Activate
+        tray_bindsym button2 ContextMenu
+        tray_bindsym button3 SecondaryActivate
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="tray_padding">
+    ```text
+    tray_padding <px> [px]
+    ```
+
+    Sets the pixel padding around and between tray items. Default is `2`.
+
+    ```bash title="config"
+    bar {
+        tray_padding 2
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="tray_output">
+    ```
+    tray_output none|\<output>|*
+    ```
+
+    Restricts the tray to a specific output. Can be specified multiple times. Use `*` to reset to all outputs. Omitting shows the tray on all outputs.
+
+    ```bash title="config"
+    bar {
+        tray_output eDP-1
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="icon_theme">
+    ```text
+    icon_theme <name>
+    ```
+
+    Sets the icon theme for tray icons. When not set, sway defaults to the `hicolor` fallback theme.
+
+    ```bash title="config"
+    bar {
+        icon_theme Papirus
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Colors
+
+Colors are defined inside a `colors { }` block within a `bar { }` block. All values must be hex: `#RRGGBB` or `#RRGGBBAA`.
+
+```bash title="config"
+bar {
+    colors {
+        background #1a1a2e
+        statusline #e0e0e0
+        separator  #444444
+
+        focused_workspace  #4c7899 #285577 #ffffff
+        active_workspace   #333333 #5f676a #ffffff
+        inactive_workspace #333333 #222222 #888888
+        urgent_workspace   #2f343a #900000 #ffffff
+        binding_mode       #2f343a #900000 #ffffff
+    }
+}
+```
+
+<AccordionGroup>
+  <Accordion title="background">
+```
+    background \<color>
+    ```
+
+    Background color of the entire bar.
+  </Accordion>
+
+  <Accordion title="statusline">
+    ```
+    statusline \<color>
+    ```
+
+    Text color for the status line.
+  </Accordion>
+
+  <Accordion title="separator">
+    ```
+    separator \<color>
+    ```
+
+    Text color for the separator symbol.
+  </Accordion>
+
+  <Accordion title="focused_background">
+    ```
+    focused_background \<color>
+    ```
+
+    Background color of the bar on the currently focused output. Falls back to `background` if not set.
+  </Accordion>
+
+  <Accordion title="focused_statusline">
+    ```
+    focused_statusline \<color>
+    ```
+
+    Status line text color on the currently focused output. Falls back to `statusline` if not set.
+  </Accordion>
+
+  <Accordion title="focused_separator">
+    ```
+    focused_separator \<color>
+    ```
+
+    Separator color on the currently focused output. Falls back to `separator` if not set.
+  </Accordion>
+
+  <Accordion title="focused_workspace">
+    ```
+    focused_workspace \<border> \<background> \<text>
+    ```
+
+    Colors for the workspace button of the currently focused workspace.
+  </Accordion>
+
+  <Accordion title="active_workspace">
+    ```
+    active_workspace \<border> \<background> \<text>
+    ```
+
+    Colors for a workspace button that is visible on an output but does not have focus (only distinguishable with multiple monitors).
+  </Accordion>
+
+  <Accordion title="inactive_workspace">
+    ```
+    inactive_workspace \<border> \<background> \<text>
+    ```
+
+    Colors for workspace buttons that are neither focused nor visible on any output.
+  </Accordion>
+
+  <Accordion title="urgent_workspace">
+    ```
+    urgent_workspace \<border> \<background> \<text>
+    ```
+
+    Colors for a workspace button when the workspace contains a window with an urgency hint.
+  </Accordion>
+
+  <Accordion title="binding_mode">
+    ```
+    binding_mode \<border> \<background> \<text>
+    ```
+
+    Colors for the binding mode indicator. Falls back to `urgent_workspace` colors if not set.
+  </Accordion>
+</AccordionGroup>
+
+## Full bar example
+
+```bash title="config"
+bar {
+    id main-bar
+    position top
+    status_command i3status
+    font pango:monospace 10
+    height 24
+    mode dock
+    hidden_state hide
+    modifier Mod4
+    workspace_buttons yes
+    binding_mode_indicator yes
+    strip_workspace_numbers no
+    tray_padding 2
+
+    colors {
+        background         #1a1a2e
+        statusline         #e0e0e0
+        separator          #444444
+        focused_workspace  #4c7899 #285577 #ffffff
+        active_workspace   #333333 #5f676a #ffffff
+        inactive_workspace #333333 #222222 #888888
+        urgent_workspace   #2f343a #900000 #ffffff
+        binding_mode       #2f343a #900000 #ffffff
+    }
+}
+```

@@ -1,0 +1,428 @@
+---
+title: "Configure input devices in Sway using libinput settings"
+description: "Learn how to configure keyboards, touchpads, drawing tablets, and other input devices in Sway using libinput options, XKB settings, and seat configuration."
+---
+
+Sway lets you configure keyboards, touchpads, drawing tablets, and other input devices directly in your config file. Settings can target a specific device by its identifier, apply to all devices of a given type, or apply globally using a wildcard.
+
+## Find device identifiers
+
+Before writing input configuration, identify the devices attached to your system.
+
+<Steps>
+  <Step title="List all input devices">
+    Run the following command to see every input device sway recognizes, along with its identifier:
+
+    ```bash
+    swaymsg -t get_inputs
+    ```
+
+    Each device entry includes an `identifier` field (e.g. `1:1:AT_Translated_Set_2_keyboard`). Use this string as the `<identifier>` in your config.
+  </Step>
+  <Step title="Choose a selector">
+    Sway supports three kinds of selectors:
+
+    | Selector | Matches |
+    |---|---|
+    | `<identifier>` | A single specific device |
+    | `type:<input_type>` | All devices of that type |
+    | `*` | Every input device |
+
+    In the config file, a more specific selector takes precedence: `<identifier>` > `type:<input_type>` > `*`.
+
+    Available input types are: `touchpad`, `pointer`, `keyboard`, `touch`, `tablet_tool`, `tablet_pad`, `switch`.
+
+    <Note>
+      When running `input` commands at runtime (e.g. via `swaymsg`), the precedence rules are reversed — the last matching command wins. A `type:` or `*` command applied after a specific identifier command will override it.
+    </Note>
+  </Step>
+  <Step title="Write your input block">
+    Wrap multiple settings for one device in a block:
+
+    ```bash
+    input type:touchpad {
+        tap enabled
+        natural_scroll enabled
+        dwt enabled
+    }
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+  If settings don't seem to apply, try `*` as the selector first. If that works, compare the output of `swaymsg -t get_inputs` to find the correct identifier for your device.
+</Tip>
+
+---
+
+## Keyboard configuration
+
+<AccordionGroup>
+  <Accordion title="Key repeat">
+    ```bash
+    input <identifier> repeat_delay <milliseconds>
+    input <identifier> repeat_rate <characters per second>
+    ```
+
+    `repeat_delay` sets how long a key must be held before repeating begins. `repeat_rate` sets how many characters per second are generated once repeating starts.
+
+    ```bash
+    input * repeat_delay 300
+    input * repeat_rate 30
+    ```
+  </Accordion>
+
+  <Accordion title="XKB layout and variant">
+    ```bash
+    input <identifier> xkb_layout <layout_name>
+    input <identifier> xkb_variant <variant>
+    input <identifier> xkb_model <model_name>
+    input <identifier> xkb_rules <rules>
+    input <identifier> xkb_options <options>
+    ```
+
+    Set the keyboard layout (`us`, `de`, `fr`, etc.) and an optional variant (`dvorak`, `colemak`, etc.). Multiple layouts and options can be separated by commas.
+
+    ```bash
+    input type:keyboard {
+        xkb_layout "us,de"
+        xkb_variant ",nodeadkeys"
+        xkb_options "grp:alt_shift_toggle,caps:escape"
+    }
+    ```
+
+    For more detail on available layouts and options, see `xkeyboard-config(7)`.
+  </Accordion>
+
+  <Accordion title="Load a full XKB file">
+    ```bash
+    input <identifier> xkb_file <file_name>
+    ```
+
+    Load all XKB settings from a precompiled `.xkb` file. This overrides `xkb_layout`, `xkb_model`, `xkb_options`, `xkb_rules`, and `xkb_variant`.
+
+    You can dump your current keymap with:
+
+    ```bash
+    xkbcomp $DISPLAY keymap.xkb
+    ```
+  </Accordion>
+
+  <Accordion title="Switch between layouts at runtime">
+    ```bash
+    input <identifier> xkb_switch_layout <index>|next|prev
+    ```
+
+    Changes the active layout when multiple layouts are configured with `xkb_layout`. `next` and `prev` cycle through the list, wrapping around at either end.
+
+    ```bash
+    # Bind Super+Space to cycle to the next layout
+    bindsym $mod+Space input type:keyboard xkb_switch_layout next
+    ```
+  </Accordion>
+
+  <Accordion title="CapsLock and NumLock initial state">
+    These options are only available in the configuration file, not at runtime.
+
+    ```bash
+    input <identifier> xkb_capslock enabled|disabled
+    input <identifier> xkb_numlock enabled|disabled
+    ```
+
+    Both default to `disabled` on startup.
+
+    ```bash
+    input * xkb_numlock enabled
+    ```
+  </Accordion>
+</AccordionGroup>
+
+### Keyboard example
+
+```bash
+input type:keyboard {
+    xkb_layout "us"
+    xkb_options "caps:escape"
+    repeat_delay 250
+    repeat_rate 40
+    xkb_numlock enabled
+}
+```
+
+---
+
+## Touchpad and pointer configuration (libinput)
+
+All of the following options are provided by the libinput backend.
+
+<Tabs>
+  <Tab title="Tap and click">
+    ```bash
+    input <identifier> tap enabled|disabled
+    ```
+    Enables or disables tap-to-click.
+
+    ```bash
+    input <identifier> tap_button_map lrm|lmr
+    ```
+    Maps finger count to mouse buttons for tapping. `lrm`: 1=left, 2=right, 3=middle. `lmr`: 1=left, 2=middle, 3=right.
+
+    ```bash
+    input <identifier> click_method none|button_areas|clickfinger
+    ```
+    Sets the click method. `button_areas` divides the touchpad into zones; `clickfinger` uses finger count.
+
+    ```bash
+    input <identifier> clickfinger_button_map lrm|lmr
+    ```
+    Same mapping as `tap_button_map` but applies to clickfinger click method.
+
+    ```bash
+    input <identifier> drag enabled|disabled
+    ```
+    Enables or disables tap-and-drag.
+
+    ```bash
+    input <identifier> drag_lock enabled|disabled|enabled_sticky
+    ```
+    Controls drag lock behavior. Default is `enabled_sticky`.
+
+    ```bash
+    input <identifier> middle_emulation enabled|disabled
+    ```
+    Emulates a middle click by pressing both left and right buttons simultaneously.
+  </Tab>
+
+  <Tab title="Scroll">
+    ```bash
+    input <identifier> scroll_method none|two_finger|edge|on_button_down
+    ```
+    Sets the scroll method.
+
+    ```bash
+    input <identifier> scroll_button disable|button[1-3,8,9]|<event-code-or-name>
+    ```
+    Sets the button used when `scroll_method on_button_down` is active. Set to `disable` to turn off that method. Button names or event codes can be obtained from `libinput debug-events`.
+
+    ```bash
+    input <identifier> scroll_button_lock enabled|disabled
+    ```
+    Locks the scroll button so it doesn't need to be held.
+
+    ```bash
+    input <identifier> scroll_factor <floating point value>
+    ```
+    Scales scroll speed by the given non-negative multiplier.
+
+    ```bash
+    input <identifier> natural_scroll enabled|disabled
+    ```
+    Enables natural (inverted) scrolling, matching touchscreen conventions.
+  </Tab>
+
+  <Tab title="Acceleration">
+    ```bash
+    input <identifier> accel_profile adaptive|flat
+    ```
+    Sets the pointer acceleration profile. `flat` applies no acceleration; `adaptive` adjusts speed based on movement velocity.
+
+    ```bash
+    input <identifier> pointer_accel [-1..1]
+    ```
+    Fine-tunes pointer acceleration within the range -1 (slowest) to 1 (fastest).
+
+    ```bash
+    input <identifier> rotation_angle <angle>
+    ```
+    Rotates input events clockwise by the given angle (0.0–359.9 degrees).
+  </Tab>
+
+  <Tab title="Device behavior">
+    ```bash
+    input <identifier> events enabled|disabled|disabled_on_external_mouse|toggle [<toggle-modes>]
+    ```
+    Enables or disables the device. `disabled_on_external_mouse` automatically disables a touchpad when an external mouse is connected. The `toggle` subcommand is only usable at runtime.
+
+    ```bash
+    input <identifier> dwt enabled|disabled
+    ```
+    Disable-while-typing: disables the touchpad while the keyboard is being used.
+
+    ```bash
+    input <identifier> dwtp enabled|disabled
+    ```
+    Disable-while-trackpointing: disables the device while a trackpoint is in use.
+
+    ```bash
+    input <identifier> left_handed enabled|disabled
+    ```
+    Enables left-handed mode (swaps left and right buttons).
+
+    ```bash
+    input <identifier> calibration_matrix <6 space-separated floats>
+    ```
+    Sets a 2×3 affine calibration matrix for absolute-position devices like touch screens.
+  </Tab>
+</Tabs>
+
+### Touchpad example
+
+```bash
+input type:touchpad {
+    tap enabled
+    tap_button_map lrm
+    natural_scroll enabled
+    scroll_method two_finger
+    dwt enabled
+    accel_profile adaptive
+    pointer_accel 0.2
+    middle_emulation enabled
+}
+```
+
+---
+
+## Tablet configuration
+
+```bash
+input <identifier> tool_mode <tool> absolute|relative
+```
+
+Sets whether a tablet tool's movement is treated as absolute (default) or relative positioning.
+
+Valid values for `<tool>` are: `pen`, `eraser`, `brush`, `pencil`, `airbrush`, and `*` (all tools). Mouse and lens tools always use relative mode regardless of this setting.
+
+```bash
+input <identifier> tool_mode pen absolute
+input <identifier> tool_mode * relative
+```
+
+---
+
+## Mapping configuration
+
+These options apply to pointer, touch, and drawing tablet devices.
+
+```bash
+input <identifier> map_to_output <output_identifier>
+```
+Constrains input from this device to a specific output. Use `*` to map across the entire desktop layout.
+
+```bash
+input <identifier> map_to_region <X> <Y> <width> <height>
+```
+Maps input from this device to a region of the global output layout (in pixels).
+
+```bash
+input <identifier> map_from_region <X1xY1> <X2xY2>
+```
+Ignores input events that fall outside the specified region of the device's input area. Coordinates can be in millimeters (e.g. `10x20mm 20x40mm`) or fractions of 0–1 (e.g. `0x0 1x0.9`).
+
+This is commonly used to preserve aspect ratio. For example, to crop a 16:10 tablet to match a 16:9 display:
+
+```bash
+input 1386:827:Wacom_Intuos_BT_M_Pen map_from_region 0x0 1x0.9
+input 1386:827:Wacom_Intuos_BT_M_Pen map_to_output eDP-1
+```
+
+---
+
+## Seat configuration
+
+A seat is a collection of input devices that share an independent keyboard focus and cursor. The default seat is `seat0`. Use `-` as an alias for the current seat at runtime.
+
+<AccordionGroup>
+  <Accordion title="attach — assign devices to a seat">
+    ```bash
+    seat <name> attach <input_identifier>
+    ```
+    Attaches an input device to a seat. Use `*` to attach all devices.
+
+    ```bash
+    seat seat1 attach 1:1:AT_Translated_Set_2_keyboard
+    ```
+  </Accordion>
+
+  <Accordion title="fallback — default seat for unassigned devices">
+    ```bash
+    seat <name> fallback true|false
+    ```
+    Makes this seat a fallback for any device not explicitly assigned to another seat.
+
+    ```bash
+    seat seat0 fallback true
+    ```
+  </Accordion>
+
+  <Accordion title="hide_cursor — auto-hide the cursor">
+    ```bash
+    seat <name> hide_cursor <timeout>|when-typing [enable|disable]
+    ```
+    Hides the cursor after `<timeout>` milliseconds of inactivity (minimum 100, `0` disables). When `when-typing` is enabled, the cursor hides whenever a key is pressed.
+
+    ```bash
+    seat seat0 hide_cursor 3000
+    seat seat0 hide_cursor when-typing enable
+    ```
+
+    <Warning>
+      `hide_cursor when-typing` can interfere with applications that require simultaneous mouse and keyboard input, such as Blender or GIMP.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="idle_inhibit — prevent idle on input events">
+    ```bash
+    seat <name> idle_inhibit <sources...>
+    ```
+    Specifies which input event sources prevent the seat from becoming idle. Valid sources: `keyboard`, `pointer`, `touchpad`, `touch`, `tablet_pad`, `tablet_tool`, `switch`. Default is all sources.
+
+    ```bash
+    seat seat0 idle_inhibit keyboard touchpad
+    ```
+  </Accordion>
+
+  <Accordion title="keyboard_grouping — sync keyboard state">
+    ```bash
+    seat <name> keyboard_grouping none|smart
+    ```
+    Controls how keyboards are grouped. `smart` (default) groups keyboards with matching keymap and repeat info, syncing the effective layout between them. `none` gives each keyboard device its own isolated state.
+
+    ```bash
+    seat seat0 keyboard_grouping smart
+    ```
+  </Accordion>
+
+  <Accordion title="pointer_constraint — cursor capture">
+    ```bash
+    seat <name> pointer_constraint enable|disable|escape
+    ```
+    Controls whether clients (e.g. games) can capture the cursor. Use `escape` at runtime to break out of a captured window.
+
+    ```bash
+    bindsym $mod+Escape seat - pointer_constraint escape
+    ```
+  </Accordion>
+
+  <Accordion title="shortcuts_inhibitor — keyboard shortcut passthrough">
+    ```bash
+    seat <name> shortcuts_inhibitor enable|disable|activate|deactivate|toggle
+    ```
+    Controls whether clients can inhibit sway's keyboard shortcuts (useful for VMs and remote desktop). `enable`/`disable` set the default for new inhibitors. `activate`, `deactivate`, and `toggle` control the inhibitor on the currently focused window at runtime.
+
+    ```bash
+    # Escape shortcut inhibition on the focused window
+    bindsym --inhibited $mod+Escape seat - shortcuts_inhibitor deactivate
+    ```
+  </Accordion>
+
+  <Accordion title="xcursor_theme — cursor theme">
+    ```bash
+    seat <name> xcursor_theme <theme> [<size>]
+    ```
+    Overrides the system XCursor theme and size. The theme set on `seat0` is also used as the default for XWayland and exported as `XCURSOR_THEME` and `XCURSOR_SIZE`.
+
+    ```bash
+    seat seat0 xcursor_theme Adwaita 24
+    ```
+  </Accordion>
+</AccordionGroup>

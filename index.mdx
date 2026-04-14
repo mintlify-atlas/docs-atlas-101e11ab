@@ -1,97 +1,77 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Sway: i3-compatible tiling Wayland compositor WM"
+description: "Sway is a tiling Wayland compositor fully compatible with i3. Manage windows with keyboard-driven commands and a declarative config file."
 ---
 
-## Setting up
+Sway is a tiling window manager and Wayland compositor designed as a drop-in replacement for i3. If you already use i3, your existing configuration will work with sway out of the box. If you're new to tiling window managers, sway provides a powerful keyboard-driven workflow for managing windows, workspaces, and multiple monitors on Wayland.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install sway from your distribution's package manager or build from source
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Running Sway" icon="play" href="/running">
+    Start sway from a TTY or display manager and begin your session
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Configuration" icon="gear" href="/configuration/overview">
+    Learn the config file format, keybindings, workspaces, and appearance
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="IPC Protocol" icon="plug" href="/reference/ipc-overview">
+    Automate and extend sway with the UNIX socket IPC protocol
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Get started in minutes
 
-Everything you need to create world-class documentation.
+<Steps>
+  <Step title="Install sway">
+    Install the `sway` package from your distribution. Most major Linux distributions ship sway in their repositories.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+    ```bash
+    # Arch Linux
+    sudo pacman -S sway
 
-## Need inspiration?
+    # Debian / Ubuntu
+    sudo apt install sway
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+    # Fedora
+    sudo dnf install sway
+    ```
+  </Step>
+  <Step title="Copy the default config">
+    Copy the sample configuration to your user config directory:
+
+    ```bash
+    mkdir -p ~/.config/sway
+    cp /etc/sway/config ~/.config/sway/config
+    ```
+  </Step>
+  <Step title="Start sway">
+    Log out and select **sway** from your display manager, or run `sway` directly from a TTY.
+  </Step>
+  <Step title="Customize your setup">
+    Edit `~/.config/sway/config` to set your modifier key, keybindings, outputs, and inputs. Run `man 5 sway` for the full reference.
+  </Step>
+</Steps>
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="i3 compatibility" icon="arrows-left-right">
+    Fully compatible with i3 config syntax. Migrate from i3 by copying your config file — no changes required for most setups.
+  </Card>
+  <Card title="Native Wayland" icon="display">
+    Built on wlroots, sway runs natively on Wayland for better security, performance, and modern display protocol support.
+  </Card>
+  <Card title="Flexible layouts" icon="table-cells">
+    Tiling, stacking, and tabbed layouts with floating window support. Use the scratchpad to temporarily hide and retrieve windows.
+  </Card>
+  <Card title="Multi-monitor" icon="desktop">
+    Configure each output independently with custom resolutions, positions, scaling, wallpapers, and workspaces.
+  </Card>
+  <Card title="Input configuration" icon="keyboard">
+    Configure keyboards, touchpads, tablets, and pointing devices using libinput options directly in your config file.
+  </Card>
+  <Card title="IPC scripting" icon="code">
+    Automate sway via the IPC socket. Query workspaces, send commands, and subscribe to events from shell scripts or applications.
+  </Card>
+</CardGroup>

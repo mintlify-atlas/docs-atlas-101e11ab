@@ -1,0 +1,39 @@
+---
+title: "What is Sway? An i3-compatible Wayland compositor WM"
+description: "Sway is a tiling Wayland compositor fully compatible with i3 window manager configs, letting you use Wayland without leaving your i3 workflow."
+---
+
+Sway is an i3-compatible tiling window manager and Wayland compositor. This page explains what sway is, why it was built, and how it relates to i3, so you can decide whether it fits your setup.
+
+## Why sway exists
+
+The upstream i3 developers have no intention of porting i3 to Wayland. When the Wayland ecosystem matured, users who relied on i3's tiling model had no clear migration path. Sway was created to fill exactly that gap: a window manager that behaves exactly like i3 but runs as a native Wayland compositor.
+
+## Key concepts
+
+**Tiling window manager** — Sway automatically arranges windows in non-overlapping tiles. You control layout through keyboard shortcuts rather than dragging windows with a mouse.
+
+**Wayland compositor** — Unlike i3, which requires an X server, sway speaks the Wayland protocol directly. It handles input, output, and rendering without an X11 dependency.
+
+**i3 compatibility** — Sway reads i3 config files out of the box. If you already use i3, you can copy your config to `~/.config/sway/config` and start sway without any changes.
+
+## Project details
+
+Sway is maintained by Simon Ser and a community of open source contributors. The project is hosted at [github.com/swaywm/sway](https://github.com/swaywm/sway) and released under the **MIT license**.
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Install sway" icon="download" href="/installation">
+    Install sway from your distribution's packages or build it from source.
+  </Card>
+  <Card title="Configuration overview" icon="sliders" href="/configuration/overview">
+    Learn how sway's config file works and where it lives on disk.
+  </Card>
+  <Card title="IPC overview" icon="plug" href="/reference/ipc-overview">
+    Understand the IPC socket that lets tools like swaymsg control sway.
+  </Card>
+  <Card title="Command reference" icon="terminal" href="/reference/commands">
+    Browse the full list of commands you can run in sway or send via IPC.
+  </Card>
+</CardGroup>

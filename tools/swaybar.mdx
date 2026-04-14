@@ -1,0 +1,302 @@
+---
+title: "swaybar: configure Sway's built-in status bar"
+description: "Configure swaybar inside a bar { } block in your Sway config to show workspace buttons, a status command output, colors, and a system tray."
+---
+
+`swaybar` is Sway's built-in status bar. You configure it by adding a `bar { }` block to your Sway config file (`~/.config/sway/config`). Multiple `bar` blocks can coexist, each identified by a unique ID. The bar displays workspace buttons, an optional status line, and a system tray.
+
+## Basic configuration
+
+Place a `bar { }` block anywhere in your Sway config file. The example below comes from Sway's default config:
+
+```bash ~/.config/sway/config
+bar {
+    position top
+
+    # status_command output is shown in the status area.
+    # Each new line reprints the status area.
+    status_command while date +'%Y-%m-%d %X'; do sleep 1; done
+
+    colors {
+        statusline #ffffff
+        background #323232
+        inactive_workspace #32323200 #32323200 #5c5c5c
+    }
+}
+```
+
+## Bar commands
+
+The following commands are available inside a `bar { }` block.
+
+### Identity and process
+
+<AccordionGroup>
+  <Accordion title="id">
+```
+    id \<bar_id>
+    ```
+    Set the ID of the bar. Used to target the bar with IPC commands.
+  </Accordion>
+  <Accordion title="swaybar_command">
+    ```
+    swaybar_command \<command>
+    ```
+    Execute a custom bar command instead of the default `swaybar` binary.
+  </Accordion>
+  <Accordion title="output">
+    ```
+    output \<output> | *
+    ```
+    Restrict the bar to a specific output. Can be specified multiple times. If omitted, the bar appears on all outputs. Use `*` to reset back to all outputs.
+  </Accordion>
+</AccordionGroup>
+
+### Appearance
+
+<AccordionGroup>
+  <Accordion title="font">
+    ```
+    font \<font>
+    ```
+    Set the font for the bar. Specify it as a Pango font description (e.g., `font pango:monospace 10`).
+  </Accordion>
+  <Accordion title="gaps">
+    ```
+    gaps \<all> | \<horizontal> \<vertical> | \<top> \<right> \<bottom> \<left>
+    ```
+    Set the gaps between the bar and the screen edge. Only sides touching a screen edge can have gaps.
+  </Accordion>
+  <Accordion title="height">
+    ```
+    height \<height>
+    ```
+    Set the bar height in pixels. The default (`0`) matches the font size.
+  </Accordion>
+  <Accordion title="position">
+    ```
+    position top | bottom
+    ```
+    Set the edge of the screen where the bar appears. Default is `bottom`.
+  </Accordion>
+  <Accordion title="separator_symbol">
+    ```
+    separator_symbol \<symbol>
+    ```
+    Set the symbol used to separate blocks in the status area.
+  </Accordion>
+  <Accordion title="pango_markup">
+    ```
+    pango_markup enabled | disabled
+    ```
+    Enable or disable Pango markup for plain-text status lines. Has no effect on status lines using the i3bar JSON protocol.
+  </Accordion>
+</AccordionGroup>
+
+### Visibility and mode
+
+<AccordionGroup>
+  <Accordion title="mode">
+    ```
+    mode dock | hide | invisible | overlay [\<bar_id>]
+    ```
+    Control bar visibility:
+
+    - `dock` — permanently visible at one edge of the screen (default)
+    - `hide` — hidden unless the modifier key is pressed (behaviour depends on `hidden_state`)
+    - `invisible` — permanently hidden
+    - `overlay` — permanently visible on top of other windows; transparent to input events
+
+    At runtime, `mode toggle` switches between `hide` and `dock`.
+  </Accordion>
+  <Accordion title="hidden_state">
+    ```
+    hidden_state hide | show [\<bar_id>]
+    ```
+    Applies only when `mode` is `hide`.
+
+    - `hide` — the bar stays hidden; shown only when the modifier key is pressed or an urgency hint fires (default)
+    - `show` — the bar stays visible, drawn on top of the workspace
+  </Accordion>
+  <Accordion title="modifier">
+    ```
+    modifier <Modifier> | none
+    ```
+    Set the modifier key that reveals a hidden bar. Default is `Mod4` (the Super/Windows key).
+  </Accordion>
+</AccordionGroup>
+
+### Status command
+
+<AccordionGroup>
+  <Accordion title="status_command">
+    ```
+    status_command \<command>
+    ```
+    Run the given command with `sh -c`. Each line printed to stdout updates the status area. You can also output the i3bar JSON protocol for richer formatting.
+
+    To disable a running status command via IPC:
+
+    ```bash
+    swaymsg bar bar-0 status_command -
+    ```
+
+    <Note>
+      `status_command` supports the i3bar JSON protocol for colored, clickable blocks. See `swaybar-protocol(7)` for the full protocol specification.
+    </Note>
+  </Accordion>
+  <Accordion title="status_edge_padding">
+    ```text
+    status_edge_padding <padding>
+    ```
+    Padding (in pixels) between the status line and the right edge of the bar. Multiplied by the output scale. Default is `3`.
+  </Accordion>
+  <Accordion title="status_padding">
+    ```text
+    status_padding <padding>
+    ```
+    Vertical padding (in pixels) for the status line. Multiplied by the output scale. Default is `1`. Set to `0` to let blocks fill the full bar height.
+  </Accordion>
+</AccordionGroup>
+
+### Workspace buttons
+
+<AccordionGroup>
+  <Accordion title="workspace_buttons">
+    ```
+    workspace_buttons yes | no
+    ```
+    Show or hide workspace buttons on the bar. Default is `yes`.
+  </Accordion>
+  <Accordion title="workspace_min_width">
+    ```text
+    workspace_min_width <px> [px]
+    ```
+    Minimum width in pixels for workspace buttons. Also applies to the binding mode indicator. Default is `0`.
+  </Accordion>
+  <Accordion title="strip_workspace_numbers">
+    ```
+    strip_workspace_numbers yes | no
+    ```
+    If `yes`, the workspace number is hidden and only the custom name is shown. Default is `no`.
+  </Accordion>
+  <Accordion title="strip_workspace_name">
+    ```
+    strip_workspace_name yes | no
+    ```
+    If `yes`, the workspace name is hidden and only the number is shown. Default is `no`.
+  </Accordion>
+  <Accordion title="wrap_scroll">
+    ```
+    wrap_scroll yes | no
+    ```
+    Wrap around when scrolling through workspaces with the scroll wheel. Default is `no`.
+  </Accordion>
+  <Accordion title="binding_mode_indicator">
+    ```
+    binding_mode_indicator yes | no
+    ```
+    Show or hide the binding mode indicator. Default is `yes`.
+  </Accordion>
+</AccordionGroup>
+
+### Mouse bindings
+
+<AccordionGroup>
+  <Accordion title="bindsym">
+    ```text
+    bindsym [--release] button[1-9] | <event-name> <command>
+    ```
+    Execute `command` when the given mouse button is pressed (or released, if `--release` is specified). Buttons may be given as an X11 button number or an event name from `libinput debug-events`. Use `nop` to disable the default action for a button.
+  </Accordion>
+  <Accordion title="bindcode">
+    ```text
+    bindcode [--release] <event-code> <command>
+    ```
+    Like `bindsym`, but accepts a raw event code from `libinput debug-events`.
+  </Accordion>
+</AccordionGroup>
+
+## Tray configuration
+
+swaybar includes a system tray. Configure it inside the `bar { }` block.
+
+<AccordionGroup>
+  <Accordion title="tray_output">
+    ```text
+    tray_output none | <output> | *
+    ```
+    Restrict tray icons to a specific output. Can be specified multiple times. If omitted, icons appear on all outputs. Use `*` to reset to all outputs.
+  </Accordion>
+  <Accordion title="tray_padding">
+    ```text
+    tray_padding <px> [px]
+    ```
+    Pixel padding around the tray and between tray items. Default is `2`.
+  </Accordion>
+  <Accordion title="icon_theme">
+    ```text
+    icon_theme <name>
+    ```
+    Set the icon theme for tray item icons. Sway always falls back to the `hicolor` theme.
+  </Accordion>
+  <Accordion title="tray_bindsym">
+    ```text
+    tray_bindsym button[1-9] | <event-name> ContextMenu | Activate | SecondaryActivate | ScrollDown | ScrollLeft | ScrollRight | ScrollUp | nop
+    ```
+    Bind a tray action to a mouse button. Use `nop` to disable the default action for a button (defaults: Activate for button1, ContextMenu for button2, SecondaryActivate for button3).
+  </Accordion>
+  <Accordion title="tray_bindcode">
+    ```text
+    tray_bindcode <event-code> ContextMenu | Activate | SecondaryActivate | ScrollDown | ScrollLeft | ScrollRight | ScrollUp | nop
+    ```
+    Like `tray_bindsym`, but uses a raw event code from `libinput debug-events`.
+  </Accordion>
+</AccordionGroup>
+
+## Color customization
+
+Define colors inside a `colors { }` block nested within `bar { }`. All colors are hex values in `#RRGGBB` or `#RRGGBBAA` format.
+
+<Tabs>
+  <Tab title="Bar colors">
+    | Option | Description |
+    |--------|-------------|
+    | `background` | Background color of the bar |
+    | `statusline` | Text color for the status area |
+    | `separator` | Text color for the separator symbol |
+    | `focused_background` | Bar background on the focused output (falls back to `background`) |
+    | `focused_statusline` | Status text color on the focused output (falls back to `statusline`) |
+    | `focused_separator` | Separator color on the focused output (falls back to `separator`) |
+  </Tab>
+  <Tab title="Workspace button colors">
+    Each takes three values: `<border> <background> <text>`.
+
+    | Option | Description |
+    |--------|-------------|
+    | `focused_workspace` | The workspace that currently has focus |
+    | `active_workspace` | Visible on an output, but focus is elsewhere (multi-monitor setups) |
+    | `inactive_workspace` | Not focused and not visible on any output |
+    | `urgent_workspace` | Contains a window with the urgency hint set |
+    | `binding_mode` | The binding mode indicator (falls back to `urgent_workspace`) |
+  </Tab>
+</Tabs>
+
+### Color example
+
+```bash ~/.config/sway/config
+bar {
+    position top
+    status_command while date +'%Y-%m-%d %X'; do sleep 1; done
+
+    colors {
+        statusline #ffffff
+        background #323232
+        inactive_workspace #32323200 #32323200 #5c5c5c
+        focused_workspace  #4c7899 #285577 #ffffff
+        active_workspace   #333333 #5f676a #ffffff
+        urgent_workspace   #2f343a #900000 #ffffff
+        binding_mode       #2f343a #900000 #ffffff
+    }
+}
+```

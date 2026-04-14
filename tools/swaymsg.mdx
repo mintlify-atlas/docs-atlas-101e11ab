@@ -1,0 +1,193 @@
+---
+title: "swaymsg: send commands and query Sway via IPC"
+description: "Use swaymsg to query the live state of a running Sway session, issue any config command, or subscribe to real-time events over the IPC socket."
+---
+
+`swaymsg` is the command-line client for Sway's IPC socket. It lets you query live session state — outputs, workspaces, the window tree — and issue any command that you could bind to a key in your Sway config file, all from a terminal or script.
+
+## Synopsis
+
+```bash
+swaymsg [options...] [message]
+```
+
+## Options
+
+<AccordionGroup>
+  <Accordion title="-h, --help">
+    Show the help message and quit.
+  </Accordion>
+  <Accordion title="-m, --monitor">
+    Monitor for responses continuously instead of exiting after the first reply. Only valid with the `subscribe` message type. If a malformed response is received or an invalid event type was requested, swaymsg stops monitoring and exits.
+  </Accordion>
+  <Accordion title="-p, --pretty">
+    Use pretty-printed output even when stdout is not a TTY. Not available for all message types.
+  </Accordion>
+  <Accordion title="-q, --quiet">
+    Send the IPC message but suppress the response from Sway.
+  </Accordion>
+  <Accordion title="-r, --raw">
+    Use raw JSON output even when stdout is a TTY.
+  </Accordion>
+  <Accordion title="-s, --socket &lt;path&gt;">
+    Use the specified socket path. Otherwise, swaymsg discovers the socket from the `$SWAYSOCK` environment variable, then falls back to `$I3SOCK`.
+  </Accordion>
+  <Accordion title="-t, --type &lt;type&gt;">
+    Specify the IPC message type. See [IPC message types](#ipc-message-types) below.
+  </Accordion>
+  <Accordion title="-v, --version">
+    Print the swaymsg version and quit.
+  </Accordion>
+</AccordionGroup>
+
+## IPC message types
+
+Pass a type with `-t` to control what kind of request is sent to the Sway IPC socket.
+
+<AccordionGroup>
+  <Accordion title="command (default)">
+    Execute a Sway command — the same commands you can bind to keys in your config file. The command runs immediately.
+
+    See the Sway man page (`man 5 sway`) for a full list of commands.
+
+    <Tip>
+      Command expansion happens twice: once by swaymsg, and again by Sway. If your command contains quoted multi-word strings, wrap the entire command in single quotes:
+
+      ```bash
+      # Correct
+      swaymsg 'output "Foobar Display" enable'
+
+      # Incorrect — inner quotes are consumed by the shell before swaymsg sees them
+      swaymsg output "Foobar Display" enable
+      ```
+
+      If your command starts with a hyphen, insert `--` before it so swaymsg does not treat it as a flag:
+
+      ```bash
+      swaymsg -- mark --add test
+      ```
+    </Tip>
+  </Accordion>
+  <Accordion title="get_workspaces">
+    Return a list of all workspaces and their current status.
+  </Accordion>
+  <Accordion title="get_inputs">
+    Return a list of all currently connected input devices.
+  </Accordion>
+  <Accordion title="get_outputs">
+    Return a list of all current outputs (monitors).
+  </Accordion>
+  <Accordion title="get_tree">
+    Return a JSON-encoded layout tree of all open windows, containers, outputs, workspaces, and so on.
+  </Accordion>
+  <Accordion title="get_seats">
+    Return a list of all seats, their properties, and their assigned devices.
+  </Accordion>
+  <Accordion title="get_marks">
+    Return a JSON-encoded list of all current marks.
+  </Accordion>
+  <Accordion title="get_bar_config">
+    Return a JSON-encoded configuration for swaybar.
+  </Accordion>
+  <Accordion title="get_version">
+    Return version information for the running Sway instance.
+  </Accordion>
+  <Accordion title="get_binding_modes">
+    Return a JSON-encoded list of all currently configured binding modes.
+  </Accordion>
+  <Accordion title="get_binding_state">
+    Return JSON-encoded information about the current binding state.
+  </Accordion>
+  <Accordion title="get_config">
+    Return a copy of the current configuration. Included files are not expanded.
+  </Accordion>
+  <Accordion title="send_tick">
+    Send a tick event to all subscribed IPC clients.
+  </Accordion>
+  <Accordion title="subscribe">
+    Subscribe to one or more event types. The argument must be a valid JSON array of event type strings. If any type is invalid or the argument is not valid JSON, the request fails.
+
+    Use with `--monitor` to keep receiving events until you press Ctrl+C.
+
+    See `sway-ipc(7)` for the full list of event types and their payloads.
+  </Accordion>
+</AccordionGroup>
+
+## Examples
+
+<CodeGroup>
+
+```bash Query outputs
+swaymsg -t get_outputs
+```
+
+```bash Query workspaces
+swaymsg -t get_workspaces
+```
+
+```bash Query the full window tree
+swaymsg -t get_tree
+```
+
+</CodeGroup>
+
+<CodeGroup>
+
+```bash Focus workspace 2
+swaymsg workspace number 2
+```
+
+```bash Move focused window to workspace 3
+swaymsg move container to workspace number 3
+```
+
+```bash Toggle floating on the focused window
+swaymsg floating toggle
+```
+
+</CodeGroup>
+
+<CodeGroup>
+
+```bash Subscribe to window events and monitor
+swaymsg -t subscribe -m '["window"]'
+```
+
+```bash Subscribe to workspace and mode events
+swaymsg -t subscribe -m '["workspace", "mode"]'
+```
+
+</CodeGroup>
+
+<Steps>
+  <Step title="Find your output names">
+    Run the following command to list all connected outputs with their names and resolutions:
+
+    ```bash
+    swaymsg -t get_outputs
+    ```
+  </Step>
+  <Step title="Enable or disable an output">
+    Use the output name from the previous step in a command:
+
+    ```bash
+    swaymsg 'output HDMI-A-1 enable'
+    swaymsg 'output HDMI-A-1 disable'
+    ```
+  </Step>
+  <Step title="Reload the config">
+    After editing your Sway config file, apply it without restarting:
+
+    ```bash
+    swaymsg reload
+    ```
+  </Step>
+</Steps>
+
+## Return codes
+
+| Code | Meaning |
+|------|---------|
+| `0` | Success |
+| `1` | swaymsg error — invalid syntax, unable to connect to the IPC socket, or unable to parse Sway's reply |
+| `2` | Sway returned an error when processing the command — for example, an invalid command, a failed command, or an invalid subscription request |
